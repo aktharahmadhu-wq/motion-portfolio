@@ -152,7 +152,7 @@ function InteractiveProjectDemo({ project }) {
   return null;
 }
 
-function CaseStudyCard({ project, index, onInspect, onOpenManager }) {
+function CaseStudyCard({ project, index, isAdmin, onInspect, onOpenManager }) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
   const [expanded, setExpanded] = useState(false);
 
@@ -326,14 +326,16 @@ function CaseStudyCard({ project, index, onInspect, onOpenManager }) {
               <span>GitHub</span>
             </a>
           ) : (
-            <button
-              type="button"
-              onClick={() => onOpenManager('projects')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/25 bg-[#101010] px-3.5 py-1.5 text-xs font-medium text-[#A0A0A0] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
-            >
-              <Github className="h-3.5 w-3.5 text-[#D4AF37]" />
-              <span>Link Repo</span>
-            </button>
+            isAdmin && (
+              <button
+                type="button"
+                onClick={() => onOpenManager('projects')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/25 bg-[#101010] px-3.5 py-1.5 text-xs font-medium text-[#A0A0A0] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
+              >
+                <Github className="h-3.5 w-3.5 text-[#D4AF37]" />
+                <span>Link Repo</span>
+              </button>
+            )
           )}
 
           {project.demoUrl && (
@@ -364,6 +366,7 @@ function CaseStudyCard({ project, index, onInspect, onOpenManager }) {
 
 export default function ProjectsSection({
   projects,
+  isAdmin,
   onOpenManager,
   externalProjectToInspect,
   onClearExternalInspect,
@@ -408,14 +411,16 @@ export default function ProjectsSection({
           accent="Case Studies"
           subtitle="Flagship builds examined through problem statements, engineering objectives, approaches, and documented scope."
           rightSlot={
-            <button
-              type="button"
-              onClick={() => onOpenManager('projects')}
-              className="inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
-            >
-              <Plus className="h-4 w-4 text-[#D4AF37]" />
-              <span>Manage / Add Project</span>
-            </button>
+            isAdmin ? (
+              <button
+                type="button"
+                onClick={() => onOpenManager('projects')}
+                className="inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
+              >
+                <Plus className="h-4 w-4 text-[#D4AF37]" />
+                <span>Manage / Add Project</span>
+              </button>
+            ) : null
           }
         />
 
@@ -447,6 +452,7 @@ export default function ProjectsSection({
               key={project.id}
               project={project}
               index={index}
+              isAdmin={isAdmin}
               onInspect={setSelectedProject}
               onOpenManager={onOpenManager}
             />
@@ -488,6 +494,7 @@ export default function ProjectsSection({
                     key={project.id}
                     project={project}
                     index={index}
+                    isAdmin={isAdmin}
                     onInspect={setSelectedProject}
                     onOpenManager={onOpenManager}
                   />
@@ -644,17 +651,19 @@ export default function ProjectsSection({
                         <span>View on GitHub</span>
                       </a>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedProject(null);
-                          onOpenManager('projects');
-                        }}
-                        className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#101010] px-4 py-2 text-xs font-semibold text-[#E6C76A] hover:border-[#F5D76E] cursor-pointer"
-                      >
-                        <Github className="h-4 w-4" />
-                        <span>Attach Repository URL</span>
-                      </button>
+                      isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedProject(null);
+                            onOpenManager('projects');
+                          }}
+                          className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#101010] px-4 py-2 text-xs font-semibold text-[#E6C76A] hover:border-[#F5D76E] cursor-pointer"
+                        >
+                          <Github className="h-4 w-4" />
+                          <span>Attach Repository URL</span>
+                        </button>
+                      )
                     )}
                     {selectedProject.demoUrl && (
                       <a

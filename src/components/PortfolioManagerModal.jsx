@@ -4,6 +4,7 @@ import {
   Award,
   Download,
   FolderGit2,
+  Lock,
   Plus,
   RotateCcw,
   Trash2,
@@ -26,6 +27,7 @@ export default function PortfolioManagerModal({
   experience,
   setExperience,
   onResetDefaults,
+  onLockAdmin,
 }) {
   const [tab, setTab] = useState(initialTab);
 
@@ -246,6 +248,14 @@ export default function PortfolioManagerModal({
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Export JSON</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onLockAdmin}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#101010] px-3 py-1.5 text-xs text-[#A0A0A0] hover:border-amber-400 hover:text-amber-200 cursor-pointer"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Lock Admin</span>
                 </button>
                 <button
                   type="button"

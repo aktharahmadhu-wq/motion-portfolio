@@ -18,6 +18,7 @@ const CHAPTERS = [
 ];
 
 export default function ScrollProgressRail({
+  isAdmin,
   isPaletteOpen,
   setPaletteOpen,
   onOpenManager,
@@ -207,17 +208,19 @@ export default function ScrollProgressRail({
                   <Download className="h-3.5 w-3.5" />
                   <span>Download Resume PDF</span>
                 </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaletteOpen(false);
-                    onOpenManager('certificates');
-                  }}
-                  className="inline-flex items-center gap-1.5 text-[#A0A0A0] hover:text-white cursor-pointer"
-                >
-                  <Command className="h-3.5 w-3.5 text-[#D4AF37]" />
-                  <span>Open Admin Manager</span>
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaletteOpen(false);
+                      onOpenManager('certificates');
+                    }}
+                    className="inline-flex items-center gap-1.5 text-[#A0A0A0] hover:text-white cursor-pointer"
+                  >
+                    <Command className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    <span>Open Admin Manager</span>
+                  </button>
+                )}
               </div>
             </motion.div>
           </motion.div>

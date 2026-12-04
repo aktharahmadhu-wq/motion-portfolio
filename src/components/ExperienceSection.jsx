@@ -7,7 +7,7 @@ import SectionHeader from './SectionHeader';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export default function ExperienceSection({ items, onOpenManager }) {
+export default function ExperienceSection({ items, isAdmin, onOpenManager }) {
   const sectionRef = useRef(null);
 
   useEffect(() => {
@@ -50,14 +50,16 @@ export default function ExperienceSection({ items, onOpenManager }) {
           accent="Milestones"
           subtitle="Verified timeline across undergraduate ECE studies, data science internship, IEEE EDS leadership, and technical builds."
           rightSlot={
-            <button
-              type="button"
-              onClick={() => onOpenManager('experience')}
-              className="inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
-            >
-              <Plus className="h-4 w-4 text-[#D4AF37]" />
-              <span>Manage Timeline</span>
-            </button>
+            isAdmin ? (
+              <button
+                type="button"
+                onClick={() => onOpenManager('experience')}
+                className="inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
+              >
+                <Plus className="h-4 w-4 text-[#D4AF37]" />
+                <span>Manage Timeline</span>
+              </button>
+            ) : null
           }
         />
 

@@ -343,7 +343,11 @@ const CertificateArchiveGrid = memo(function CertificateArchiveGrid({
   );
 });
 
-export default function CertificationsOrbit({ certificates, onOpenManager }) {
+export default function CertificationsOrbit({
+  certificates,
+  isAdmin,
+  onOpenManager,
+}) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [frontIndex, setFrontIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
@@ -451,14 +455,16 @@ export default function CertificationsOrbit({ certificates, onOpenManager }) {
           accent="Verified Credentials"
           subtitle={`All ${certificates.length} original certificates presented in a 3D orbital constellation and categorized archive with full-resolution inspection.`}
           rightSlot={
-            <button
-              type="button"
-              onClick={() => onOpenManager('certificates')}
-              className="inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
-            >
-              <Plus className="h-4 w-4 text-[#D4AF37]" />
-              <span>Manage Certificates</span>
-            </button>
+            isAdmin ? (
+              <button
+                type="button"
+                onClick={() => onOpenManager('certificates')}
+                className="inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
+              >
+                <Plus className="h-4 w-4 text-[#D4AF37]" />
+                <span>Manage Certificates</span>
+              </button>
+            ) : null
           }
         />
 

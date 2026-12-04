@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Command, Download, Menu, SlidersHorizontal, X } from 'lucide-react';
+import { Command, Download, Lock, Menu, SlidersHorizontal, X } from 'lucide-react';
 import { RESUME_FILE } from '../data/portfolioData';
 
 const NAV_ITEMS = [
@@ -14,10 +14,32 @@ const NAV_ITEMS = [
   { id: 'contact', label: 'Contact' },
 ];
 
-export default function Navbar({ profile, onOpenManager, onOpenPalette }) {
+export default function Navbar({
+  profile,
+  isAdmin,
+  onOpenManager,
+  onOpenPalette,
+  onRequestAdminUnlock,
+  onLockAdmin,
+}) {
   const [activeId, setActiveId] = useState('home');
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const clickTimestampsRef = useRef([]);
+
+  const handleBrandClick = () => {
+    const now = Date.now();
+    clickTimestampsRef.current = clickTimestampsRef.current
+      .filter((t) => now - t < 900)
+      .concat(now);
+
+    if (clickTimestampsRef.current.length >= 3) {
+      clickTimestampsRef.current = [];
+      onRequestAdminUnlock?.();
+      return;
+    }
+    scrollToSection('home');
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -64,7 +86,7 @@ export default function Navbar({ profile, onOpenManager, onOpenPalette }) {
         {/* Monogram & Brand */}
         <button
           type="button"
-          onClick={() => scrollToSection('home')}
+          onClick={handleBrandClick}
           className="group flex items-center gap-2.5 rounded-full px-3 py-1.5 luxury-glass transition-all hover:border-[#D4AF37]/55 shrink-0 cursor-pointer"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#F5D76E] via-[#D4AF37] to-[#8C6D1F] text-[11px] font-bold tracking-wider text-[#050505]">
@@ -124,15 +146,28 @@ export default function Navbar({ profile, onOpenManager, onOpenPalette }) {
             <span>K</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onOpenManager('certificates')}
-            title="Admin Manager"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-[#E6C76A] luxury-glass hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[#D4AF37]" />
-            <span className="hidden xl:inline">Manage</span>
-          </button>
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => onOpenManager('certificates')}
+                title="Admin Manager"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-[#E6C76A] luxury-glass hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#D4AF37]" />
+                <span className="hidden xl:inline">Manage</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLockAdmin}
+                title="Lock Admin Mode"
+                aria-label="Lock Admin Mode"
+                className="hidden sm:inline-flex items-center justify-center rounded-full p-2 text-[#A0A0A0] luxury-glass hover:border-rose-400/50 hover:text-rose-200 transition-all cursor-pointer"
+              >
+                <Lock className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
 
           <a
             href={RESUME_FILE.url}
@@ -182,17 +217,36 @@ export default function Navbar({ profile, onOpenManager, onOpenPalette }) {
               ))}
             </div>
             <div className="mt-3 pt-3 border-t border-[#D4AF37]/20 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onOpenManager('certificates');
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 px-3.5 py-2 text-xs text-[#E6C76A] cursor-pointer"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>Manage</span>
-              </button>
+              {isAdmin ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onOpenManager('certificates');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 px-3.5 py-2 text-xs text-[#E6C76A] cursor-pointer"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <span>Manage</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onLockAdmin();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-2 text-xs text-[#A0A0A0] cursor-pointer"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    <span>Lock</span>
+                  </button>
+                </div>
+              ) : (
+                <span className="text-[11px] text-[#A0A0A0] px-1">
+                  {profile.name}
+                </span>
+              )}
               <a
                 href={RESUME_FILE.url}
                 download={RESUME_FILE.filename}

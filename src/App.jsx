@@ -30,6 +30,7 @@ const Footer = lazy(() => import('./components/Footer'));
 const PortfolioManagerModal = lazy(() =>
   import('./components/PortfolioManagerModal')
 );
+const AdminAuthModal = lazy(() => import('./components/AdminAuthModal'));
 
 const STORAGE_KEYS = {
   profile: 'akthar_portfolio_profile_v3_2026',
@@ -37,6 +38,8 @@ const STORAGE_KEYS = {
   projects: 'akthar_portfolio_projects_v3_2026',
   experience: 'akthar_portfolio_experience_v3_2026',
 };
+
+const ADMIN_SESSION_KEY = 'akthar_admin_session_v1';
 
 function loadStored(key, fallback) {
   try {
@@ -62,6 +65,15 @@ export default function App() {
   const [experience, setExperience] = useState(() =>
     loadStored(STORAGE_KEYS.experience, DEFAULT_EXPERIENCE)
   );
+
+  const [isAdmin, setIsAdmin] = useState(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [managerState, setManagerState] = useState({
     isOpen: false,
@@ -110,8 +122,67 @@ export default function App() {
     }
   }, [experience]);
 
+  // Discreet owner triggers: ?admin, #admin, or Ctrl+Shift+A / Cmd+Shift+A
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('admin') || window.location.hash === '#admin') {
+      if (isAdmin) {
+        setManagerState({ isOpen: true, tab: 'certificates', editCert: null });
+      } else {
+        setAuthModalOpen(true);
+      }
+    }
+
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        if (isAdmin) {
+          setManagerState({ isOpen: true, tab: 'certificates', editCert: null });
+        } else {
+          setAuthModalOpen(true);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAdmin]);
+
   const openManager = (tab = 'certificates') => {
+    if (!isAdmin) {
+      setAuthModalOpen(true);
+      return;
+    }
     setManagerState({ isOpen: true, tab, editCert: null });
+  };
+
+  const handleRequestAdminUnlock = () => {
+    if (isAdmin) {
+      setManagerState({ isOpen: true, tab: 'certificates', editCert: null });
+    } else {
+      setAuthModalOpen(true);
+    }
+  };
+
+  const handleUnlockSuccess = () => {
+    setIsAdmin(true);
+    try {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    setAuthModalOpen(false);
+    setManagerState({ isOpen: true, tab: 'certificates', editCert: null });
+  };
+
+  const handleLockAdmin = () => {
+    setIsAdmin(false);
+    setManagerState((prev) => ({ ...prev, isOpen: false, editCert: null }));
+    try {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    } catch {
+      // Ignore sessionStorage errors
+    }
   };
 
   const resetDefaults = () => {
@@ -144,6 +215,7 @@ export default function App() {
 
         {/* Top Scroll Progress Hairline, Desktop Chapter Rail & Ctrl+K Palette */}
         <ScrollProgressRail
+          isAdmin={isAdmin}
           isPaletteOpen={paletteOpen}
           setPaletteOpen={setPaletteOpen}
           onOpenManager={openManager}
@@ -152,8 +224,11 @@ export default function App() {
         {/* Sticky Black & Gold Navigation + Prominent Download Resume */}
         <Navbar
           profile={profile}
+          isAdmin={isAdmin}
           onOpenManager={openManager}
           onOpenPalette={() => setPaletteOpen(true)}
+          onRequestAdminUnlock={handleRequestAdminUnlock}
+          onLockAdmin={handleLockAdmin}
         />
 
         {/* Main Portfolio Sections */}
@@ -164,10 +239,15 @@ export default function App() {
             onSelectProjectByTitle={handleSelectProjectByTitle}
           />
           <EducationSection />
-          <ExperienceSection items={experience} onOpenManager={openManager} />
+          <ExperienceSection
+            items={experience}
+            isAdmin={isAdmin}
+            onOpenManager={openManager}
+          />
           <SkillsSection />
           <ProjectsSection
             projects={projects}
+            isAdmin={isAdmin}
             onOpenManager={openManager}
             externalProjectToInspect={inspectedExternalProject}
             onClearExternalInspect={() => setInspectedExternalProject(null)}
@@ -176,6 +256,7 @@ export default function App() {
           <Suspense fallback={null}>
             <CertificationsOrbit
               certificates={certificates}
+              isAdmin={isAdmin}
               onOpenManager={openManager}
             />
             <LeadershipSection />
@@ -188,27 +269,38 @@ export default function App() {
           <Footer profile={profile} />
         </Suspense>
 
+        {isAdmin && (
+          <Suspense fallback={null}>
+            <PortfolioManagerModal
+              isOpen={managerState.isOpen}
+              initialTab={managerState.tab}
+              initialEditCert={managerState.editCert}
+              onClose={() =>
+                setManagerState((prev) => ({
+                  ...prev,
+                  isOpen: false,
+                  editCert: null,
+                }))
+              }
+              profile={profile}
+              setProfile={setProfile}
+              certificates={certificates}
+              setCertificates={setCertificates}
+              projects={projects}
+              setProjects={setProjects}
+              experience={experience}
+              setExperience={setExperience}
+              onResetDefaults={resetDefaults}
+              onLockAdmin={handleLockAdmin}
+            />
+          </Suspense>
+        )}
+
         <Suspense fallback={null}>
-          <PortfolioManagerModal
-            isOpen={managerState.isOpen}
-            initialTab={managerState.tab}
-            initialEditCert={managerState.editCert}
-            onClose={() =>
-              setManagerState((prev) => ({
-                ...prev,
-                isOpen: false,
-                editCert: null,
-              }))
-            }
-            profile={profile}
-            setProfile={setProfile}
-            certificates={certificates}
-            setCertificates={setCertificates}
-            projects={projects}
-            setProjects={setProjects}
-            experience={experience}
-            setExperience={setExperience}
-            onResetDefaults={resetDefaults}
+          <AdminAuthModal
+            isOpen={authModalOpen}
+            onClose={() => setAuthModalOpen(false)}
+            onUnlock={handleUnlockSuccess}
           />
         </Suspense>
       </div>
