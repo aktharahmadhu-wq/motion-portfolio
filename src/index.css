@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-deep: #050505;
+    --bg-charcoal: #101010;
+    --gold-primary: #D4AF37;
+    --gold-champagne: #F5D76E;
+    --gold-warm: #E6C76A;
+    --text-primary: #F5F5F5;
+    --text-secondary: #A0A0A0;
+  }
+
+  html {
+    background-color: #050505;
+    color: #F5F5F5;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    overscroll-behavior: none;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #050505;
+    color: #F5F5F5;
+    overflow-x: clip;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Space Grotesk', 'Sora', system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid #F5D76E;
+    outline-offset: 2px;
+  }
+}
+
+/* Luxury Black & Gold Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #8C6D1F, #D4AF37);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #D4AF37, #F5D76E);
+}
+
+/* Metallic Gold Gradient Text */
+@keyframes gold-shimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-gradient-text {
+  background: linear-gradient(
+    90deg,
+    #D4AF37 0%,
+    #F5D76E 32%,
+    #FFF0B3 52%,
+    #D4AF37 78%,
+    #E6C76A 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gold-shimmer 8s ease infinite;
+}
+
+/* Orbital rings */
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-orbit-slow {
+  animation: orbit-spin 32s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbit-spin-reverse 44s linear infinite;
+}
+
+/* Selective Matte & Editorial Glass Surfaces */
+.luxury-glass {
+  background: rgba(10, 10, 10, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+
+.luxury-glass-strong {
+  background: rgba(12, 12, 12, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(245, 215, 110, 0.08);
+}
+
+.editorial-panel {
+  background: rgba(10, 10, 10, 0.88);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+}
+
+/* 3D perspective helpers */
+.perspective-1400 {
+  perspective: 1400px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-gradient-text,
+  .animate-orbit-slow,
+  .animate-orbit-reverse {
+    animation: none !important;
+  }
+}
