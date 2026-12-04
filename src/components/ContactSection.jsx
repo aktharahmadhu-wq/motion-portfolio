@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  AlertCircle,
   CheckCircle2,
   Github,
   Linkedin,
+  Loader2,
   Mail,
   MessageCircle,
   Phone,
@@ -27,25 +29,67 @@ export default function ContactSection({ profile }) {
     email: '',
     subject: '',
     message: '',
+    honey: '',
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState('idle'); // 'idle' | 'sending' | 'sent' | 'error'
+  const [statusMessage, setStatusMessage] = useState('');
 
+  const recipientEmail = profile.email || 'aktharahmadhu@gmail.com';
   const hasValidWhatsApp = isValidHttpUrl(profile.whatsappUrl);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return;
+    if (form.honey) return; // Honeypot spam guard
 
-    const mailSubject = encodeURIComponent(
-      form.subject.trim() || `Portfolio Inquiry from ${form.name.trim()}`
-    );
-    const mailBody = encodeURIComponent(
-      `Name: ${form.name.trim()}\nEmail: ${form.email.trim()}\n\n${form.message.trim()}`
-    );
-    window.location.href = `mailto:${profile.email}?subject=${mailSubject}&body=${mailBody}`;
+    setStatus('sending');
+    setStatusMessage('');
 
-    setSubmitted(true);
-    setForm({ name: '', email: '', subject: '', message: '' });
+    const subjectText =
+      form.subject.trim() || `Portfolio Inquiry from ${form.name.trim()}`;
+
+    try {
+      const response = await fetch(
+        `https://formsubmit.co/ajax/${encodeURIComponent(recipientEmail)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: form.name.trim(),
+            email: form.email.trim(),
+            _replyto: form.email.trim(),
+            _subject: subjectText,
+            _template: 'table',
+            _captcha: 'false',
+            message: form.message.trim(),
+          }),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.success === 'false') {
+        throw new Error(data?.message || 'Unable to deliver message right now.');
+      }
+
+      setStatus('sent');
+      setStatusMessage(
+        `Message delivered to ${recipientEmail}. (If this is your first submission, check Gmail once to confirm FormSubmit activation.)`
+      );
+      setForm({ name: '', email: '', subject: '', message: '', honey: '' });
+    } catch {
+      setStatus('error');
+      setStatusMessage(
+        `Direct delivery was blocked by network/browser settings. Opening mail client for ${recipientEmail}...`
+      );
+      const mailSubject = encodeURIComponent(subjectText);
+      const mailBody = encodeURIComponent(
+        `Name: ${form.name.trim()}\nEmail: ${form.email.trim()}\n\n${form.message.trim()}`
+      );
+      window.location.href = `mailto:${recipientEmail}?subject=${mailSubject}&body=${mailBody}`;
+    }
   };
 
   return (
@@ -278,19 +322,50 @@ export default function ContactSection({ profile }) {
                   />
                 </div>
 
+                {/* Honeypot anti-spam field */}
+                <input
+                  type="text"
+                  name="_honey"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.honey}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, honey: e.target.value }))
+                  }
+                  className="hidden"
+                  aria-hidden="true"
+                />
+
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
                   <button
                     type="submit"
-                    className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] px-7 py-3 text-sm font-bold text-[#050505] shadow-[0_0_26px_rgba(212,175,55,0.4)] hover:shadow-[0_0_36px_rgba(245,215,110,0.65)] transition-all cursor-pointer"
+                    disabled={status === 'sending'}
+                    className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] px-7 py-3 text-sm font-bold text-[#050505] shadow-[0_0_26px_rgba(212,175,55,0.4)] hover:shadow-[0_0_36px_rgba(245,215,110,0.65)] disabled:opacity-70 transition-all cursor-pointer"
                   >
-                    <span>Send Message</span>
-                    <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    {status === 'sending' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Sending...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Send Message</span>
+                        <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </>
+                    )}
                   </button>
 
-                  {submitted && (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5D76E]">
-                      <CheckCircle2 className="h-4 w-4 text-[#D4AF37]" />
-                      Opening mail client for {profile.email}...
+                  {status === 'sent' && (
+                    <span className="inline-flex items-start gap-1.5 text-xs font-medium text-[#F5D76E] max-w-sm">
+                      <CheckCircle2 className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                      <span>{statusMessage}</span>
+                    </span>
+                  )}
+
+                  {status === 'error' && (
+                    <span className="inline-flex items-start gap-1.5 text-xs font-medium text-amber-300 max-w-sm">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span>{statusMessage}</span>
                     </span>
                   )}
                 </div>
