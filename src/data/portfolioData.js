@@ -111,8 +111,8 @@ export const UNIVERSE_DOMAINS = [
     title: 'Embedded Systems',
     shortLabel: 'Embedded',
     summary:
-      'Connecting physical sensors and microcontroller logic to solve environmental monitoring and real-world automation problems.',
-    skills: ['Microcontrollers', 'Embedded Devices', 'C', 'C++', 'Ultrasonic Sensing'],
+      'Connecting physical sensors and embedded device concepts to solve environmental monitoring and real-world automation problems.',
+    skills: ['Embedded Systems', 'Embedded Devices', 'Ultrasonic Sensing'],
     relatedProjects: ['Ultrasonic Rain Gauge & Flood Prevention System'],
     angle: 126,
   },
@@ -120,10 +120,10 @@ export const UNIVERSE_DOMAINS = [
     id: 'vlsi',
     code: '05',
     title: 'VLSI',
-    shortLabel: 'VLSI & RTL',
+    shortLabel: 'VLSI',
     summary:
-      'Active career interest and foundational study in digital logic design, hardware description languages, and silicon architecture.',
-    skills: ['Verilog', 'RTL Design', 'Digital Logic Design', 'Cadence (learning)'],
+      'Active career interest and foundational study in digital logic design and silicon architecture.',
+    skills: ['Digital Logic Design', 'Digital Electronics', 'Cadence (learning)'],
     relatedProjects: ['AI Circuit Doubt Solver'],
     angle: 198,
   },
@@ -135,8 +135,8 @@ export const SKILL_CATEGORIES = [
     title: 'Programming',
     focusTag: 'Languages',
     description:
-      'Core procedural, object-oriented, concurrent, and query languages for engineering and analytics.',
-    items: ['Python', 'C', 'C++', 'Java', 'SQL'],
+      'Core programming and query languages for engineering, analytics, and data workflows.',
+    items: ['Python', 'SQL'],
   },
   {
     id: 'datascience',
@@ -170,8 +170,6 @@ export const SKILL_CATEGORIES = [
       'Digital Electronics',
       'Digital Logic Design',
       'Basics of Networking',
-      'Verilog',
-      'RTL Design',
     ],
   },
   {
@@ -179,8 +177,8 @@ export const SKILL_CATEGORIES = [
     title: 'Embedded Systems',
     focusTag: 'Hardware & Sensing',
     description:
-      'Microcontroller interfacing, ultrasonic sensing systems, and edge prototyping concepts.',
-    items: ['Embedded Systems', 'Embedded Devices', 'Microcontrollers', 'Ultrasonic Sensing'],
+      'Sensor interfacing, ultrasonic sensing systems, and edge prototyping concepts.',
+    items: ['Embedded Systems', 'Embedded Devices', 'Ultrasonic Sensing'],
   },
   {
     id: 'tools',
