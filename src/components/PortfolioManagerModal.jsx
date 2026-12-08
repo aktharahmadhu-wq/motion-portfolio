@@ -2,16 +2,49 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Award,
+  CheckCircle2,
   Download,
   FolderGit2,
   Lock,
   Plus,
   RotateCcw,
   Trash2,
+  Upload,
   User,
   X,
 } from 'lucide-react';
 import { CERTIFICATE_CATEGORIES } from '../data/portfolioData';
+
+async function compressCertificateFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Unable to read selected file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file.'));
+      img.onload = () => {
+        const maxWidth = 1400;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(reader.result);
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function PortfolioManagerModal({
   isOpen,
@@ -30,6 +63,7 @@ export default function PortfolioManagerModal({
   onLockAdmin,
 }) {
   const [tab, setTab] = useState(initialTab);
+  const [saveNotice, setSaveNotice] = useState('');
 
   const [editingCertId, setEditingCertId] = useState(null);
   const [certForm, setCertForm] = useState({
@@ -79,6 +113,19 @@ export default function PortfolioManagerModal({
     }
   }, [isOpen, initialTab, initialEditCert]);
 
+  const handleCertImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSaveNotice('');
+    try {
+      const dataUrl = await compressCertificateFile(file);
+      setCertForm((p) => ({ ...p, imageUrl: dataUrl }));
+      setSaveNotice('Certificate image loaded. Click Add/Save to publish.');
+    } catch (err) {
+      setSaveNotice(err.message || 'Could not process certificate image.');
+    }
+  };
+
   const handleSaveCert = (e) => {
     e.preventDefault();
     if (!certForm.title.trim()) return;
@@ -87,24 +134,34 @@ export default function PortfolioManagerModal({
       ? certificates.find((c) => c.id === editingCertId)
       : null;
 
+    const resolvedImage = certForm.imageUrl.trim() || existing?.imageUrl || '';
+    if (!resolvedImage) {
+      setSaveNotice(
+        'Please upload an actual certificate image or provide its image path before saving.'
+      );
+      return;
+    }
+
     const payload = {
       id: editingCertId || `cert-${Date.now()}`,
-      pageNumber: existing?.pageNumber || certificates.length + 1,
+      order: existing?.order || certificates.length + 1,
       title: certForm.title.trim(),
       organization: certForm.organization.trim() || 'Issuing Organization',
-      date: certForm.date.trim() || 'Completed',
+      date: certForm.date.trim(),
       category: certForm.category || CERTIFICATE_CATEGORIES[1],
       credentialId: certForm.credentialId.trim(),
       credentialUrl: certForm.credentialUrl.trim(),
-      imageUrl: certForm.imageUrl.trim() || existing?.imageUrl || '',
+      imageUrl: resolvedImage,
     };
 
     if (editingCertId) {
       setCertificates((prev) =>
         prev.map((c) => (c.id === editingCertId ? payload : c))
       );
+      setSaveNotice(`Updated "${payload.title}".`);
     } else {
       setCertificates((prev) => [...prev, payload]);
+      setSaveNotice(`Added "${payload.title}" to ${payload.category}.`);
     }
 
     setEditingCertId(null);
@@ -279,7 +336,11 @@ export default function PortfolioManagerModal({
             {/* Tabs */}
             <div className="px-6 pt-4 flex flex-wrap gap-2 border-b border-[#D4AF37]/20 pb-3">
               {[
-                { id: 'certificates', label: 'Certificates (24)', icon: Award },
+                {
+                  id: 'certificates',
+                  label: `Certificates (${certificates.length})`,
+                  icon: Award,
+                },
                 { id: 'projects', label: 'Projects & URLs', icon: FolderGit2 },
                 { id: 'experience', label: 'Experience', icon: Plus },
                 { id: 'profile', label: 'Contact & Social', icon: User },
@@ -395,6 +456,31 @@ export default function PortfolioManagerModal({
                       }
                       className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#050505] px-3 py-2 text-xs text-white focus:border-[#F5D76E] focus:outline-none"
                     />
+                    <label className="flex items-center justify-center gap-2 w-full rounded-xl border border-dashed border-[#D4AF37]/45 bg-[#050505] px-3 py-2.5 text-xs font-medium text-[#E6C76A] hover:border-[#F5D76E] cursor-pointer">
+                      <Upload className="h-3.5 w-3.5 text-[#D4AF37]" />
+                      <span>Upload Certificate Image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCertImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {certForm.imageUrl && (
+                      <div className="rounded-xl border border-[#D4AF37]/25 bg-white p-1.5 flex items-center justify-center">
+                        <img
+                          src={certForm.imageUrl}
+                          alt="Certificate preview"
+                          className="max-h-24 w-auto object-contain"
+                        />
+                      </div>
+                    )}
+                    {saveNotice && (
+                      <p className="inline-flex items-start gap-1.5 text-[11px] text-[#F5D76E]">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#D4AF37]" />
+                        <span>{saveNotice}</span>
+                      </p>
+                    )}
                     <div className="flex gap-2">
                       <button
                         type="submit"
