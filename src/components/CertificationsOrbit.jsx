@@ -319,11 +319,13 @@ const BentoCertificateCard = memo(function BentoCertificateCard({
   cert,
   index,
   onSelectCert,
-  variant = 'compact', // 'hero' | 'wide' | 'compact'
+  variant = 'compact', // 'hero' | 'wide' | 'half' | 'full' | 'compact'
 }) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-  const isHero = variant === 'hero';
+  const isHero = variant === 'hero' || variant === 'full';
   const isWide = variant === 'wide';
+  const isHalf = variant === 'half';
+  const isFull = variant === 'full';
 
   const handleMouseMove = (e) => {
     if (
@@ -353,10 +355,14 @@ const BentoCertificateCard = memo(function BentoCertificateCard({
         transition: 'transform 200ms ease-out',
       }}
       className={`group relative overflow-hidden rounded-2xl luxury-glass-strong p-4 sm:p-5 hover:-translate-y-1 hover:border-[#F5D76E]/70 hover:shadow-[0_18px_50px_rgba(0,0,0,0.75),0_0_28px_rgba(212,175,55,0.14)] transition-all duration-300 flex flex-col justify-between ${
-        isHero
+        isFull
+          ? 'lg:col-span-12 md:flex-row md:items-center gap-6 p-5 sm:p-6'
+          : isHero
           ? 'lg:col-span-7 md:flex-row md:items-center gap-6 p-5 sm:p-6'
           : isWide
           ? 'lg:col-span-5'
+          : isHalf
+          ? 'lg:col-span-6'
           : ''
       }`}
     >
@@ -943,21 +949,28 @@ export default function CertificationsOrbit({
                     subtitle="Selected high-value internship and foundational engineering credentials."
                   />
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    {featuredCerts.map((cert, idx) => (
-                      <BentoCertificateCard
-                        key={cert.id}
-                        cert={cert}
-                        index={idx}
-                        onSelectCert={openLightboxForCert}
-                        variant={
-                          idx === 0
-                            ? 'hero'
-                            : idx === 1
-                            ? 'wide'
-                            : 'compact'
-                        }
-                      />
-                    ))}
+                    {featuredCerts.map((cert, idx) => {
+                      const isTrailingOdd =
+                        featuredCerts.length % 2 === 1 &&
+                        idx === featuredCerts.length - 1;
+                      const cardVariant =
+                        featuredCerts.length === 1 || isTrailingOdd
+                          ? 'full'
+                          : idx === 0
+                          ? 'hero'
+                          : idx === 1
+                          ? 'wide'
+                          : 'half';
+                      return (
+                        <BentoCertificateCard
+                          key={cert.id}
+                          cert={cert}
+                          index={idx}
+                          onSelectCert={openLightboxForCert}
+                          variant={cardVariant}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -992,15 +1005,24 @@ export default function CertificationsOrbit({
                     subtitle="Data Science Internship completion credential."
                   />
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    {internCerts.map((cert, idx) => (
-                      <BentoCertificateCard
-                        key={cert.id}
-                        cert={cert}
-                        index={idx}
-                        onSelectCert={openLightboxForCert}
-                        variant="hero"
-                      />
-                    ))}
+                    {internCerts.map((cert, idx) => {
+                      const isTrailingOdd =
+                        internCerts.length % 2 === 1 &&
+                        idx === internCerts.length - 1;
+                      return (
+                        <BentoCertificateCard
+                          key={cert.id}
+                          cert={cert}
+                          index={idx}
+                          onSelectCert={openLightboxForCert}
+                          variant={
+                            internCerts.length === 1 || isTrailingOdd
+                              ? 'full'
+                              : 'half'
+                          }
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               )}
