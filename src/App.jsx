@@ -34,7 +34,7 @@ const AdminAuthModal = lazy(() => import('./components/AdminAuthModal'));
 
 const STORAGE_KEYS = {
   profile: 'akthar_portfolio_profile_v3_2026',
-  certificates: 'akthar_portfolio_certs_v4_2026',
+  certificates: 'akthar_portfolio_certs_v5_2026',
   projects: 'akthar_portfolio_projects_v3_2026',
   experience: 'akthar_portfolio_experience_v3_2026',
 };

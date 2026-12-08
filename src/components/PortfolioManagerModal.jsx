@@ -13,7 +13,10 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { CERTIFICATE_CATEGORIES } from '../data/portfolioData';
+import {
+  CERTIFICATE_CATEGORIES,
+  CERTIFICATE_SMART_FILTERS,
+} from '../data/portfolioData';
 
 async function compressCertificateFile(file) {
   return new Promise((resolve, reject) => {
@@ -71,6 +74,8 @@ export default function PortfolioManagerModal({
     organization: '',
     date: '',
     category: CERTIFICATE_CATEGORIES[1],
+    domainTag: CERTIFICATE_SMART_FILTERS[1],
+    featured: false,
     credentialId: '',
     credentialUrl: '',
     imageUrl: '',
@@ -105,6 +110,8 @@ export default function PortfolioManagerModal({
           organization: initialEditCert.organization || '',
           date: initialEditCert.date || '',
           category: initialEditCert.category || CERTIFICATE_CATEGORIES[1],
+          domainTag: initialEditCert.domainTag || CERTIFICATE_SMART_FILTERS[1],
+          featured: Boolean(initialEditCert.featured),
           credentialId: initialEditCert.credentialId || '',
           credentialUrl: initialEditCert.credentialUrl || '',
           imageUrl: initialEditCert.imageUrl || '',
@@ -149,6 +156,8 @@ export default function PortfolioManagerModal({
       organization: certForm.organization.trim() || 'Issuing Organization',
       date: certForm.date.trim(),
       category: certForm.category || CERTIFICATE_CATEGORIES[1],
+      domainTag: certForm.domainTag || CERTIFICATE_SMART_FILTERS[1],
+      featured: Boolean(certForm.featured),
       credentialId: certForm.credentialId.trim(),
       credentialUrl: certForm.credentialUrl.trim(),
       imageUrl: resolvedImage,
@@ -170,6 +179,8 @@ export default function PortfolioManagerModal({
       organization: '',
       date: '',
       category: CERTIFICATE_CATEGORIES[1],
+      domainTag: CERTIFICATE_SMART_FILTERS[1],
+      featured: false,
       credentialId: '',
       credentialUrl: '',
       imageUrl: '',
@@ -412,6 +423,40 @@ export default function PortfolioManagerModal({
                         )
                       )}
                     </select>
+                    <div className="grid grid-cols-2 gap-2 items-center">
+                      <select
+                        value={certForm.domainTag}
+                        onChange={(e) =>
+                          setCertForm((p) => ({
+                            ...p,
+                            domainTag: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#050505] px-3 py-2 text-xs text-white focus:border-[#F5D76E] focus:outline-none"
+                      >
+                        {CERTIFICATE_SMART_FILTERS.filter(
+                          (f) => f !== 'All'
+                        ).map((tag) => (
+                          <option key={tag} value={tag}>
+                            {tag}
+                          </option>
+                        ))}
+                      </select>
+                      <label className="flex items-center gap-2 rounded-xl border border-[#D4AF37]/25 bg-[#050505] px-3 py-2 text-xs text-[#E6C76A] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={certForm.featured}
+                          onChange={(e) =>
+                            setCertForm((p) => ({
+                              ...p,
+                              featured: e.target.checked,
+                            }))
+                          }
+                          className="accent-[#D4AF37]"
+                        />
+                        <span>Featured</span>
+                      </label>
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="text"
@@ -498,6 +543,8 @@ export default function PortfolioManagerModal({
                               organization: '',
                               date: '',
                               category: CERTIFICATE_CATEGORIES[1],
+                              domainTag: CERTIFICATE_SMART_FILTERS[1],
+                              featured: false,
                               credentialId: '',
                               credentialUrl: '',
                               imageUrl: '',
@@ -545,6 +592,10 @@ export default function PortfolioManagerModal({
                                 date: cert.date || '',
                                 category:
                                   cert.category || CERTIFICATE_CATEGORIES[1],
+                                domainTag:
+                                  cert.domainTag ||
+                                  CERTIFICATE_SMART_FILTERS[1],
+                                featured: Boolean(cert.featured),
                                 credentialId: cert.credentialId || '',
                                 credentialUrl: cert.credentialUrl || '',
                                 imageUrl: cert.imageUrl || '',

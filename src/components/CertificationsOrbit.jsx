@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
 import {
   Award,
   Briefcase,
@@ -13,19 +13,69 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Search,
   ShieldCheck,
+  Sparkles,
   Trophy,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import SectionHeader from './SectionHeader';
-import { CERTIFICATE_CATEGORIES } from '../data/portfolioData';
+import { CERTIFICATE_SMART_FILTERS } from '../data/portfolioData';
+
+/**
+ * Animated numeric counter triggered on scroll into view.
+ * Respects prefers-reduced-motion accessibility preference.
+ */
+function AnimatedCounter({ value, suffix = '' }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.3 });
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (!inView) return;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    if (reduced) {
+      setDisplay(value);
+      return;
+    }
+
+    let rafId = 0;
+    const duration = 900;
+    const start = performance.now();
+
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(eased * value));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [inView, value]);
+
+  return (
+    <span ref={ref}>
+      {display}
+      {suffix}
+    </span>
+  );
+}
+
+function normalizeOrgName(org) {
+  if (!org) return 'Other';
+  return org.split('|')[0].split('(')[0].trim();
+}
 
 /**
  * Isolated 3D Orbit Stage:
  * Updates DOM transforms directly via refs inside requestAnimationFrame so the
- * certificate subsections below never re-render at 60fps.
+ * Bento gallery below never re-renders at 60fps.
  */
 function OrbitStage({
   orbitCerts,
@@ -169,41 +219,39 @@ function OrbitStage({
   }, [count, stepAngle, baseRadius, onFrontIndexChange]);
 
   return (
-    <div className="relative mt-6 h-[470px] lg:h-[520px] w-full flex items-center justify-center perspective-1400 select-none overflow-hidden">
-      {/* Gold Orbital Ring & Warm Gold Core */}
+    <div className="relative mt-5 h-[440px] lg:h-[490px] w-full flex items-center justify-center perspective-1400 select-none overflow-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
         style={{ zIndex: 50 }}
       >
         <div
-          className="h-40 w-40 rounded-full blur-2xl opacity-60"
+          className="h-36 w-36 rounded-full blur-2xl opacity-55"
           style={{
             background:
-              'radial-gradient(circle, rgba(245,215,110,0.6) 0%, rgba(212,175,55,0.3) 45%, transparent 80%)',
+              'radial-gradient(circle, rgba(245,215,110,0.55) 0%, rgba(212,175,55,0.28) 45%, transparent 80%)',
           }}
         />
-        <div className="absolute h-14 w-14 rounded-full bg-gradient-to-br from-[#FFF0B3] via-[#D4AF37] to-[#6E5314] shadow-[0_0_55px_rgba(212,175,55,0.8)] opacity-85" />
+        <div className="absolute h-12 w-12 rounded-full bg-gradient-to-br from-[#FFF0B3] via-[#D4AF37] to-[#6E5314] shadow-[0_0_45px_rgba(212,175,55,0.75)] opacity-85" />
 
         <div
-          className="absolute rounded-full border-2 border-[#D4AF37]/50 shadow-[0_0_40px_rgba(212,175,55,0.3),inset_0_0_40px_rgba(212,175,55,0.18)]"
+          className="absolute rounded-full border-2 border-[#D4AF37]/45 shadow-[0_0_36px_rgba(212,175,55,0.25),inset_0_0_36px_rgba(212,175,55,0.16)]"
           style={{
-            width: `${baseRadius * 2 + 70}px`,
-            height: `${baseRadius * 2 + 70}px`,
+            width: `${baseRadius * 2 + 64}px`,
+            height: `${baseRadius * 2 + 64}px`,
             transform: 'rotateX(77deg)',
           }}
         />
         <div
-          className="absolute rounded-full border border-dashed border-[#E6C76A]/28"
+          className="absolute rounded-full border border-dashed border-[#E6C76A]/25"
           style={{
-            width: `${baseRadius * 2 + 130}px`,
-            height: `${baseRadius * 2 + 130}px`,
+            width: `${baseRadius * 2 + 124}px`,
+            height: `${baseRadius * 2 + 124}px`,
             transform: 'rotateX(77deg)',
           }}
         />
       </div>
 
-      {/* 3D Orbit Stage */}
       <div
         ref={stageRef}
         className="relative h-full w-full flex items-center justify-center preserve-3d"
@@ -224,7 +272,7 @@ function OrbitStage({
               onMouseEnter={() => setIsHovering(true)}
               onMouseLeave={() => setIsHovering(false)}
               onClick={() => onSelectCert(cert)}
-              className="w-[258px] sm:w-[276px] text-left rounded-2xl p-3.5 cursor-pointer backdrop-blur-xl bg-[#0B0B0B]/92 border border-[#D4AF37]/40 data-[front=true]:border-[#F5D76E]/80 data-[front=true]:shadow-[0_0_42px_rgba(212,175,55,0.3)] shadow-[0_14px_32px_rgba(0,0,0,0.75)] transition-shadow duration-300"
+              className="w-[248px] sm:w-[270px] text-left rounded-2xl p-3.5 cursor-pointer backdrop-blur-xl bg-[#0B0B0B]/92 border border-[#D4AF37]/40 data-[front=true]:border-[#F5D76E]/80 data-[front=true]:shadow-[0_0_40px_rgba(212,175,55,0.28)] shadow-[0_14px_30px_rgba(0,0,0,0.75)] transition-shadow duration-300"
             >
               <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden border border-[#D4AF37]/25 bg-white flex items-center justify-center">
                 <img
@@ -250,9 +298,7 @@ function OrbitStage({
                     <Calendar className="h-3 w-3 text-[#D4AF37]" />
                     {cert.date || 'Verified'}
                   </span>
-                  <span className="text-[#F5D76E] font-medium">
-                    View Certificate →
-                  </span>
+                  <span className="text-[#F5D76E] font-medium">Spotlight →</span>
                 </div>
               </div>
             </button>
@@ -263,28 +309,69 @@ function OrbitStage({
   );
 }
 
-const CertificateCard = memo(function CertificateCard({
+/**
+ * Premium Interactive Certificate Card:
+ * - Subtle dark glassmorphism + thin metallic gold border
+ * - Desktop-only 3D perspective tilt on hover
+ * - Animated gold light sweep across the card on hover
+ */
+const BentoCertificateCard = memo(function BentoCertificateCard({
   cert,
   index,
   onSelectCert,
-  large = false,
+  variant = 'compact', // 'hero' | 'wide' | 'compact'
 }) {
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const isHero = variant === 'hero';
+  const isWide = variant === 'wide';
+
+  const handleMouseMove = (e) => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(pointer: fine)').matches
+    ) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ rx: -ny * 6, ry: nx * 6 });
+  };
+
+  const resetTilt = () => setTilt({ rx: 0, ry: 0 });
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.4, delay: Math.min(index * 0.025, 0.2) }}
-      whileHover={{ y: -4 }}
-      className={`group luxury-glass-strong rounded-2xl p-4 hover:border-[#F5D76E]/70 transition-all flex flex-col justify-between ${
-        large ? 'sm:flex-row sm:items-center gap-6 p-5 sm:p-6' : ''
+      transition={{ duration: 0.42, delay: Math.min(index * 0.03, 0.22) }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={resetTilt}
+      style={{
+        transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+        transition: 'transform 200ms ease-out',
+      }}
+      className={`group relative overflow-hidden rounded-2xl luxury-glass-strong p-4 sm:p-5 hover:-translate-y-1 hover:border-[#F5D76E]/70 hover:shadow-[0_18px_50px_rgba(0,0,0,0.75),0_0_28px_rgba(212,175,55,0.14)] transition-all duration-300 flex flex-col justify-between ${
+        isHero
+          ? 'lg:col-span-7 md:flex-row md:items-center gap-6 p-5 sm:p-6'
+          : isWide
+          ? 'lg:col-span-5'
+          : ''
       }`}
     >
-      <div className={large ? 'sm:w-[340px] shrink-0' : ''}>
+      {/* Animated Gold Light Sweep on Hover */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-[#F5D76E]/12 to-transparent z-10"
+      />
+
+      {/* Thumbnail Preview */}
+      <div className={isHero ? 'md:w-[54%] shrink-0 relative z-20' : 'relative z-20'}>
         <button
           type="button"
           onClick={() => onSelectCert(cert)}
-          aria-label={`Preview ${cert.title} certificate`}
+          aria-label={`Open ${cert.title} in certificate spotlight`}
           className="w-full text-left cursor-pointer block"
         >
           <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden border border-[#D4AF37]/25 bg-white flex items-center justify-center">
@@ -292,49 +379,60 @@ const CertificateCard = memo(function CertificateCard({
               src={cert.imageUrl}
               alt={`${cert.title} — ${cert.organization}`}
               loading="lazy"
-              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+              className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
-              <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1.5 rounded-full bg-[#050505]/90 border border-[#D4AF37]/60 px-3 py-1.5 text-[11px] font-semibold text-[#F5D76E]">
+              <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1.5 rounded-full bg-[#050505]/90 border border-[#D4AF37]/65 px-3 py-1.5 text-[11px] font-semibold text-[#F5D76E]">
                 <Maximize2 className="h-3.5 w-3.5" />
-                <span>Full-Screen Preview</span>
+                <span>Spotlight</span>
               </span>
             </div>
-            <span className="absolute top-2 left-2 rounded-full bg-[#050505]/85 border border-[#D4AF37]/35 px-2 py-0.5 text-[10px] font-mono text-[#F5D76E]">
+            {cert.featured && (
+              <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#050505]/90 border border-[#F5D76E]/55 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F5D76E]">
+                <Sparkles className="h-2.5 w-2.5" />
+                Featured
+              </span>
+            )}
+            <span className="absolute top-2.5 right-2.5 rounded-full bg-[#050505]/85 border border-[#D4AF37]/35 px-2 py-0.5 text-[10px] font-mono text-[#F5D76E]">
               #{String(cert.order || index + 1).padStart(2, '0')}
             </span>
           </div>
         </button>
       </div>
 
-      <div className={`flex-1 flex flex-col justify-between ${large ? '' : 'mt-3.5'}`}>
+      {/* Metadata & View Action */}
+      <div
+        className={`relative z-20 flex-1 flex flex-col justify-between ${
+          isHero ? '' : 'mt-4'
+        }`}
+      >
         <div>
-          <span className="inline-block text-[10px] uppercase tracking-wider text-[#D4AF37] font-semibold">
-            {cert.category}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#E6C76A]">
+              {cert.domainTag || cert.category}
+            </span>
+          </div>
+
           <h4
-            className={`mt-1 font-display font-bold text-[#F5F5F5] group-hover:text-[#F5D76E] transition-colors leading-snug ${
-              large ? 'text-lg sm:text-2xl' : 'text-sm line-clamp-2'
+            className={`mt-2.5 font-display font-bold text-[#F5F5F5] group-hover:text-[#F5D76E] transition-colors leading-snug ${
+              isHero ? 'text-xl sm:text-2xl' : 'text-sm sm:text-base line-clamp-2'
             }`}
           >
             {cert.title}
           </h4>
+
           <p
             className={`mt-1 font-medium text-[#E6C76A] ${
-              large ? 'text-sm sm:text-base' : 'text-xs truncate'
+              isHero ? 'text-sm sm:text-base' : 'text-xs truncate'
             }`}
           >
             {cert.organization}
           </p>
+
           {cert.date && (
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#A0A0A0]">
               <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
-              <span>Completed: {cert.date}</span>
-            </p>
-          )}
-          {cert.credentialId && large && (
-            <p className="mt-1.5 text-xs font-mono text-[#A0A0A0]">
-              Credential ID: {cert.credentialId}
+              <span>{cert.date}</span>
             </p>
           )}
         </div>
@@ -370,9 +468,7 @@ function SubsectionHeading({ icon: Icon, title, count, subtitle }) {
           <h3 className="font-display text-lg sm:text-xl font-bold text-[#F5F5F5]">
             {title} <span className="text-[#F5D76E]">({count})</span>
           </h3>
-          {subtitle && (
-            <p className="text-xs text-[#A0A0A0]">{subtitle}</p>
-          )}
+          {subtitle && <p className="text-xs text-[#A0A0A0]">{subtitle}</p>}
         </div>
       </div>
     </div>
@@ -384,7 +480,8 @@ export default function CertificationsOrbit({
   isAdmin,
   onOpenManager,
 }) {
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [smartFilter, setSmartFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [frontIndex, setFrontIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
   const [isPaused, setIsPaused] = useState(() =>
@@ -409,28 +506,84 @@ export default function CertificationsOrbit({
   }, []);
 
   // Only publish certificates that have an actual image file/URL
-  const publishedCerts = certificates.filter(
-    (c) => typeof c.imageUrl === 'string' && c.imageUrl.trim().length > 0
+  const publishedCerts = useMemo(
+    () =>
+      certificates.filter(
+        (c) => typeof c.imageUrl === 'string' && c.imageUrl.trim().length > 0
+      ),
+    [certificates]
   );
 
-  const filteredCerts = publishedCerts.filter((c) =>
-    selectedCategory === 'All' ? true : c.category === selectedCategory
-  );
+  // Dynamic statistics from actual portfolio data
+  const stats = useMemo(() => {
+    const totalCount = publishedCerts.length;
+    const technicalCount = publishedCerts.filter(
+      (c) => c.category === 'Technical Certifications'
+    ).length;
+    const platformCount = new Set(
+      publishedCerts.map((c) => normalizeOrgName(c.organization))
+    ).size;
+    const internshipCount = publishedCerts.filter(
+      (c) => c.category === 'Internship'
+    ).length;
 
-  const techCerts = publishedCerts.filter(
-    (c) => c.category === 'Technical Certifications'
+    return [
+      { label: 'Total Certifications', value: totalCount },
+      { label: 'Technical Certifications', value: technicalCount },
+      { label: 'Learning Platforms', value: platformCount },
+      { label: 'Internship Experiences', value: internshipCount },
+    ];
+  }, [publishedCerts]);
+
+  // Smart filtering + live search
+  const filteredCerts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return publishedCerts.filter((c) => {
+      const matchesFilter =
+        smartFilter === 'All'
+          ? true
+          : (c.domainTag || c.category) === smartFilter;
+      if (!matchesFilter) return false;
+      if (!q) return true;
+      return (
+        c.title.toLowerCase().includes(q) ||
+        c.organization.toLowerCase().includes(q) ||
+        (c.domainTag || '').toLowerCase().includes(q)
+      );
+    });
+  }, [publishedCerts, smartFilter, searchQuery]);
+
+  const isDefaultAllView =
+    smartFilter === 'All' && searchQuery.trim().length === 0;
+
+  const featuredCerts = useMemo(
+    () => publishedCerts.filter((c) => c.featured),
+    [publishedCerts]
   );
-  const internCerts = publishedCerts.filter(
-    (c) => c.category === 'Internship'
+  const techCerts = useMemo(
+    () => publishedCerts.filter((c) => c.category === 'Technical Certifications'),
+    [publishedCerts]
   );
-  const achievementCerts = publishedCerts.filter(
-    (c) => c.category === 'Achievements & Participation'
+  const internCerts = useMemo(
+    () => publishedCerts.filter((c) => c.category === 'Internship'),
+    [publishedCerts]
   );
-  const extraCerts = publishedCerts.filter(
-    (c) =>
-      c.category !== 'Technical Certifications' &&
-      c.category !== 'Internship' &&
-      c.category !== 'Achievements & Participation'
+  const achievementCerts = useMemo(
+    () =>
+      publishedCerts.filter(
+        (c) => c.category === 'Achievements & Participation'
+      ),
+    [publishedCerts]
+  );
+  const extraCerts = useMemo(
+    () =>
+      publishedCerts.filter(
+        (c) =>
+          c.category !== 'Technical Certifications' &&
+          c.category !== 'Internship' &&
+          c.category !== 'Achievements & Participation'
+      ),
+    [publishedCerts]
   );
 
   const orbitCerts =
@@ -443,7 +596,7 @@ export default function CertificationsOrbit({
   useEffect(() => {
     setMobileIndex(0);
     setFrontIndex(0);
-  }, [selectedCategory]);
+  }, [smartFilter, searchQuery]);
 
   const isMobile = viewportWidth < 768;
   const count = orbitCerts.length;
@@ -505,99 +658,175 @@ export default function CertificationsOrbit({
       className="relative z-10 py-24 sm:py-28 px-4 sm:px-6 lg:px-8 overflow-hidden"
     >
       <div className="mx-auto max-w-7xl">
-        <SectionHeader
-          number="07"
-          eyebrow="Certifications & Credentials"
-          title="3D Orbit &"
-          accent="Verified Credentials"
-          subtitle="Structured across Technical Certifications, Data Science Internship, and Achievements & Participation with full-screen certificate inspection."
-          rightSlot={
-            isAdmin ? (
-              <button
-                type="button"
-                onClick={() => onOpenManager('certificates')}
-                className="inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
-              >
-                <Plus className="h-4 w-4 text-[#D4AF37]" />
-                <span>Manage Certificates</span>
-              </button>
-            ) : null
-          }
-        />
+        {/* 2. Certification Hero Header with Animated Counter */}
+        <motion.div
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10"
+        >
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-[#D4AF37]/35 bg-[#101010]/90 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E6C76A]">
+              <span className="font-mono text-[#F5D76E]">07</span>
+              <span className="text-[#D4AF37]/50">/</span>
+              <span>Digital Credential Gallery</span>
+              <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 px-2 py-0.5 font-mono text-[10px] text-[#F5D76E]">
+                <AnimatedCounter value={publishedCerts.length} /> Verified
+              </span>
+            </div>
 
-        {/* Category Filter Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
-          {CERTIFICATE_CATEGORIES.map((category) => {
-            const active = selectedCategory === category;
-            const totalInCat =
-              category === 'All'
-                ? publishedCerts.length
-                : publishedCerts.filter((c) => c.category === category).length;
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setSelectedCategory(category)}
-                className={`rounded-full px-4 py-2 text-xs font-medium transition-all cursor-pointer ${
-                  active
-                    ? 'bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] text-[#050505] font-bold'
-                    : 'editorial-panel text-[#A0A0A0] hover:text-white hover:border-[#D4AF37]/50'
-                }`}
-              >
-                {category} ({totalInCat})
-              </button>
-            );
-          })}
-        </div>
+            <h2 className="mt-4 font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#F5F5F5]">
+              My{' '}
+              <span className="animate-gradient-text">Certifications</span>
+            </h2>
 
-        {/* 3D Orbit Controls */}
-        {orbitCerts.length > 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-3">
+            <p className="mt-3 text-base sm:text-lg font-medium text-[#E6C76A]">
+              Continuous Learning. Practical Skills. Professional Growth.
+            </p>
+
+            <div className="mt-5 flex items-center gap-2">
+              <span className="h-[2px] w-16 rounded-full bg-gradient-to-r from-[#D4AF37] via-[#F5D76E] to-[#D4AF37]/20" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F5D76E]" />
+              <span className="h-px flex-1 max-w-[180px] bg-gradient-to-r from-[#D4AF37]/35 to-transparent" />
+            </div>
+          </div>
+
+          {isAdmin && (
             <button
               type="button"
-              onClick={() => stepOrbit(-1)}
-              aria-label="Previous certificate in orbit"
-              className="inline-flex items-center gap-1.5 rounded-full editorial-panel px-4 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#D4AF37]/60 transition-all cursor-pointer"
+              onClick={() => onOpenManager('certificates')}
+              className="self-start lg:self-end inline-flex items-center gap-2 rounded-full editorial-panel px-4 py-2.5 text-xs font-semibold text-[#E6C76A] hover:border-[#D4AF37]/60 hover:text-white transition-all cursor-pointer"
             >
-              <ChevronLeft className="h-4 w-4 text-[#D4AF37]" />
-              <span>Prev</span>
+              <Plus className="h-4 w-4 text-[#D4AF37]" />
+              <span>Manage Certificates</span>
             </button>
+          )}
+        </motion.div>
 
-            {!isMobile && (
+        {/* 4E. Dynamic Interactive Statistics Bar */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55 }}
+          className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D4AF37]/20 rounded-2xl border border-[#D4AF37]/25 bg-[#080808]/90 backdrop-blur-md overflow-hidden mb-10"
+        >
+          {stats.map((stat) => (
+            <div key={stat.label} className="px-5 py-5 sm:px-6">
+              <p className="font-display text-3xl sm:text-4xl font-bold animate-gradient-text">
+                <AnimatedCounter value={stat.value} />
+              </p>
+              <p className="mt-1 text-xs font-medium text-[#A0A0A0] uppercase tracking-wider">
+                {stat.label}
+              </p>
+            </div>
+          ))}
+        </motion.div>
+
+        {/* 4B & 4C. Smart Category Filters + Minimal Search Bar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+          <div
+            role="tablist"
+            aria-label="Filter certifications by domain"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {CERTIFICATE_SMART_FILTERS.map((filterName) => {
+              const active = smartFilter === filterName;
+              const filterCount =
+                filterName === 'All'
+                  ? publishedCerts.length
+                  : publishedCerts.filter(
+                      (c) => (c.domainTag || c.category) === filterName
+                    ).length;
+
+              return (
+                <button
+                  key={filterName}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSmartFilter(filterName)}
+                  className={`rounded-full px-3.5 py-2 text-xs font-medium transition-all cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] text-[#050505] font-bold shadow-[0_0_18px_rgba(212,175,55,0.3)]'
+                      : 'editorial-panel text-[#A0A0A0] hover:text-white hover:border-[#D4AF37]/50'
+                  }`}
+                >
+                  {filterName} ({filterCount})
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full lg:w-72 shrink-0">
+            <Search className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title or organization..."
+              aria-label="Search certificates by title or issuing organization"
+              className="w-full rounded-full border border-[#D4AF37]/30 bg-[#0A0A0A]/90 pl-10 pr-9 py-2 text-xs text-[#F5F5F5] placeholder-[#A0A0A0] focus:border-[#F5D76E] focus:outline-none"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                onClick={() => setIsPaused((p) => !p)}
-                className="inline-flex items-center gap-2 rounded-full editorial-panel px-5 py-2 text-xs font-semibold text-[#F5D76E] border-[#D4AF37]/40 hover:border-[#F5D76E] transition-all cursor-pointer"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A0A0A0] hover:text-white cursor-pointer"
               >
-                {isPaused ? (
-                  <>
-                    <Play className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Resume Orbit</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="h-3.5 w-3.5 text-[#D4AF37]" />
-                    <span>{isHovering ? 'Paused on Hover' : 'Pause Orbit'}</span>
-                  </>
-                )}
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => stepOrbit(1)}
-              aria-label="Next certificate in orbit"
-              className="inline-flex items-center gap-1.5 rounded-full editorial-panel px-4 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#D4AF37]/60 transition-all cursor-pointer"
-            >
-              <span>Next</span>
-              <ChevronRight className="h-4 w-4 text-[#D4AF37]" />
-            </button>
           </div>
-        )}
+        </div>
 
-        {/* Desktop & Tablet 3D Orbit vs Mobile Swipe Carousel */}
+        {/* Preserved 3D Orbital Showcase */}
         {orbitCerts.length > 0 && (
-          <>
+          <div className="mb-14">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => stepOrbit(-1)}
+                aria-label="Previous certificate in orbit"
+                className="inline-flex items-center gap-1.5 rounded-full editorial-panel px-4 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#D4AF37]/60 transition-all cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4 text-[#D4AF37]" />
+                <span>Prev</span>
+              </button>
+
+              {!isMobile && (
+                <button
+                  type="button"
+                  onClick={() => setIsPaused((p) => !p)}
+                  className="inline-flex items-center gap-2 rounded-full editorial-panel px-5 py-2 text-xs font-semibold text-[#F5D76E] border-[#D4AF37]/40 hover:border-[#F5D76E] transition-all cursor-pointer"
+                >
+                  {isPaused ? (
+                    <>
+                      <Play className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Resume Orbit</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="h-3.5 w-3.5 text-[#D4AF37]" />
+                      <span>{isHovering ? 'Paused on Hover' : 'Pause Orbit'}</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => stepOrbit(1)}
+                aria-label="Next certificate in orbit"
+                className="inline-flex items-center gap-1.5 rounded-full editorial-panel px-4 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#D4AF37]/60 transition-all cursor-pointer"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-4 w-4 text-[#D4AF37]" />
+              </button>
+            </div>
+
             {!isMobile ? (
               <OrbitStage
                 orbitCerts={orbitCerts}
@@ -619,11 +848,11 @@ export default function CertificationsOrbit({
                   if (Math.abs(dx) > 42) stepOrbit(dx < 0 ? 1 : -1);
                 }}
                 style={{ touchAction: 'pan-y' }}
-                className="mt-8 relative h-[360px] flex items-center justify-center perspective-1400 overflow-hidden"
+                className="mt-6 relative h-[350px] flex items-center justify-center perspective-1400 overflow-hidden"
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute h-56 w-56 rounded-full bg-[#D4AF37]/15 blur-3xl"
+                  className="pointer-events-none absolute h-52 w-52 rounded-full bg-[#D4AF37]/15 blur-3xl"
                 />
                 {orbitCerts.map((cert, index) => {
                   let offset = index - mobileIndex;
@@ -672,7 +901,6 @@ export default function CertificationsOrbit({
               </div>
             )}
 
-            {/* Orbit Dots */}
             <div className="mt-4 flex items-center justify-center gap-2">
               {orbitCerts.map((cert, idx) => {
                 const active = isMobile ? idx === mobileIndex : idx === frontIndex;
@@ -691,67 +919,163 @@ export default function CertificationsOrbit({
                 );
               })}
             </div>
-          </>
+          </div>
         )}
 
-        {/* Structured Certificate Subsections */}
-        {selectedCategory === 'All' ? (
-          <div className="mt-16 space-y-16">
-            {/* 1. Technical Certifications */}
-            <div>
+        {/* Asymmetric Bento Gallery / Filtered Results */}
+        <AnimatePresence mode="wait">
+          {isDefaultAllView ? (
+            <motion.div
+              key="bento-all"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              className="space-y-16"
+            >
+              {/* 4D & 5. Featured Asymmetric Bento Showcase */}
+              {featuredCerts.length > 0 && (
+                <div>
+                  <SubsectionHeading
+                    icon={Sparkles}
+                    title="Featured Highlights"
+                    count={featuredCerts.length}
+                    subtitle="Selected high-value internship and foundational engineering credentials."
+                  />
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    {featuredCerts.map((cert, idx) => (
+                      <BentoCertificateCard
+                        key={cert.id}
+                        cert={cert}
+                        index={idx}
+                        onSelectCert={openLightboxForCert}
+                        variant={
+                          idx === 0
+                            ? 'hero'
+                            : idx === 1
+                            ? 'wide'
+                            : 'compact'
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 1. Technical Certifications (Chronological Order 1–13) */}
+              <div>
+                <SubsectionHeading
+                  icon={Award}
+                  title="Technical Certifications"
+                  count={techCerts.length}
+                  subtitle="MathWorks, NVIDIA, IBM, GUVI & HCL, Infosys, be10x, Google, and HP LIFE."
+                />
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {techCerts.map((cert, idx) => (
+                    <BentoCertificateCard
+                      key={cert.id}
+                      cert={cert}
+                      index={idx}
+                      onSelectCert={openLightboxForCert}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* 2. Internship Subsection */}
+              {internCerts.length > 0 && (
+                <div>
+                  <SubsectionHeading
+                    icon={Briefcase}
+                    title="Internship"
+                    count={internCerts.length}
+                    subtitle="Data Science Internship completion credential."
+                  />
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    {internCerts.map((cert, idx) => (
+                      <BentoCertificateCard
+                        key={cert.id}
+                        cert={cert}
+                        index={idx}
+                        onSelectCert={openLightboxForCert}
+                        variant="hero"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Achievements & Participation Subsection */}
+              {achievementCerts.length > 0 && (
+                <div>
+                  <SubsectionHeading
+                    icon={Trophy}
+                    title="Achievements & Participation"
+                    count={achievementCerts.length}
+                    subtitle="Hackathons, data competitions, leadership assessment, civic outreach, and sustainability."
+                  />
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {achievementCerts.map((cert, idx) => (
+                      <BentoCertificateCard
+                        key={cert.id}
+                        cert={cert}
+                        index={idx}
+                        onSelectCert={openLightboxForCert}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 4. Additional Verified Credentials */}
+              {extraCerts.length > 0 && (
+                <div>
+                  <SubsectionHeading
+                    icon={ShieldCheck}
+                    title="Additional Verified Credentials"
+                    count={extraCerts.length}
+                    subtitle="Additional university and professional credentials from your uploaded archive."
+                  />
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+                    {extraCerts.map((cert, idx) => (
+                      <BentoCertificateCard
+                        key={cert.id}
+                        cert={cert}
+                        index={idx}
+                        onSelectCert={openLightboxForCert}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          ) : (
+            <motion.div
+              key={`${smartFilter}-${searchQuery}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+            >
               <SubsectionHeading
                 icon={Award}
-                title="Technical Certifications"
-                count={techCerts.length}
-                subtitle="Ordered learning progression across computing, networking, AI, programming, and prompt engineering."
+                title={
+                  smartFilter === 'All'
+                    ? 'Matching Certificates'
+                    : smartFilter
+                }
+                count={filteredCerts.length}
+                subtitle={
+                  searchQuery.trim()
+                    ? `Filtered by "${searchQuery.trim()}"`
+                    : undefined
+                }
               />
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                {techCerts.map((cert, idx) => (
-                  <CertificateCard
-                    key={cert.id}
-                    cert={cert}
-                    index={idx}
-                    onSelectCert={openLightboxForCert}
-                  />
-                ))}
-              </div>
-            </div>
 
-            {/* 2. Internship Subsection */}
-            {internCerts.length > 0 && (
-              <div>
-                <SubsectionHeading
-                  icon={Briefcase}
-                  title="Internship"
-                  count={internCerts.length}
-                  subtitle="Completed industry internship and project-based data science credential."
-                />
-                <div className="space-y-5">
-                  {internCerts.map((cert, idx) => (
-                    <CertificateCard
-                      key={cert.id}
-                      cert={cert}
-                      index={idx}
-                      onSelectCert={openLightboxForCert}
-                      large
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 3. Achievements & Participation Subsection */}
-            {achievementCerts.length > 0 && (
-              <div>
-                <SubsectionHeading
-                  icon={Trophy}
-                  title="Achievements & Participation"
-                  count={achievementCerts.length}
-                  subtitle="Hackathons, data competitions, leadership assessments, sustainability, and civic outreach."
-                />
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {achievementCerts.map((cert, idx) => (
-                    <CertificateCard
+              {filteredCerts.length > 0 ? (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {filteredCerts.map((cert, idx) => (
+                    <BentoCertificateCard
                       key={cert.id}
                       cert={cert}
                       index={idx}
@@ -759,66 +1083,29 @@ export default function CertificationsOrbit({
                     />
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* 4. Additional Verified Credentials */}
-            {extraCerts.length > 0 && (
-              <div>
-                <SubsectionHeading
-                  icon={ShieldCheck}
-                  title="Additional Verified Credentials"
-                  count={extraCerts.length}
-                  subtitle="Additional university and professional development certificates from your archive."
-                />
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
-                  {extraCerts.map((cert, idx) => (
-                    <CertificateCard
-                      key={cert.id}
-                      cert={cert}
-                      index={idx}
-                      onSelectCert={openLightboxForCert}
-                    />
-                  ))}
+              ) : (
+                <div className="rounded-3xl border border-[#D4AF37]/25 bg-[#080808]/90 p-10 text-center">
+                  <p className="font-display text-lg font-semibold text-[#F5F5F5]">
+                    No certificates match your current filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSmartFilter('All');
+                      setSearchQuery('');
+                    }}
+                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#101010] px-5 py-2 text-xs font-semibold text-[#F5D76E] hover:bg-[#D4AF37] hover:text-[#050505] transition-colors cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
                 </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="mt-14">
-            <SubsectionHeading
-              icon={
-                selectedCategory === 'Internship'
-                  ? Briefcase
-                  : selectedCategory === 'Achievements & Participation'
-                  ? Trophy
-                  : Award
-              }
-              title={selectedCategory}
-              count={filteredCerts.length}
-            />
-            <div
-              className={
-                selectedCategory === 'Internship'
-                  ? 'space-y-5'
-                  : 'grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5'
-              }
-            >
-              {filteredCerts.map((cert, idx) => (
-                <CertificateCard
-                  key={cert.id}
-                  cert={cert}
-                  index={idx}
-                  onSelectCert={openLightboxForCert}
-                  large={selectedCategory === 'Internship'}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Full-Screen Zoomable Lightbox Modal */}
+      {/* 4A. Certificate Spotlight Full-Screen Modal */}
       <AnimatePresence>
         {activeLightboxCert && (
           <motion.div
@@ -832,9 +1119,10 @@ export default function CertificationsOrbit({
             className="fixed inset-0 z-[80] flex items-center justify-center bg-black/92 backdrop-blur-md p-3 sm:p-6"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 14 }}
+              initial={{ opacity: 0, scale: 0.92, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 14 }}
+              exit={{ opacity: 0, scale: 0.92, y: 14 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-5xl max-h-[92vh] flex flex-col luxury-glass-strong rounded-3xl overflow-hidden border-[#D4AF37]/50"
             >
@@ -846,7 +1134,9 @@ export default function CertificationsOrbit({
                       Certificate {lightboxIndex + 1} of {publishedCerts.length}
                     </span>
                     <span className="text-[#D4AF37]/40">•</span>
-                    <span className="truncate">{activeLightboxCert.category}</span>
+                    <span className="truncate">
+                      {activeLightboxCert.domainTag || activeLightboxCert.category}
+                    </span>
                   </div>
                   <h3 className="mt-0.5 font-display text-base sm:text-lg font-bold text-[#F5F5F5] truncate">
                     {activeLightboxCert.title}
@@ -858,7 +1148,9 @@ export default function CertificationsOrbit({
                     type="button"
                     aria-label="Zoom out"
                     onClick={() =>
-                      setZoomLevel((z) => Math.max(1, Number((z - 0.25).toFixed(2))))
+                      setZoomLevel((z) =>
+                        Math.max(1, Number((z - 0.25).toFixed(2)))
+                      )
                     }
                     className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D4AF37]/30 bg-[#101010] text-[#E6C76A] hover:border-[#F5D76E] cursor-pointer"
                   >
@@ -871,7 +1163,9 @@ export default function CertificationsOrbit({
                     type="button"
                     aria-label="Zoom in"
                     onClick={() =>
-                      setZoomLevel((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))
+                      setZoomLevel((z) =>
+                        Math.min(2.5, Number((z + 0.25).toFixed(2)))
+                      )
                     }
                     className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D4AF37]/30 bg-[#101010] text-[#E6C76A] hover:border-[#F5D76E] cursor-pointer"
                   >
@@ -887,7 +1181,7 @@ export default function CertificationsOrbit({
                   </button>
                   <button
                     type="button"
-                    aria-label="Close lightbox"
+                    aria-label="Close spotlight"
                     onClick={() => setLightboxIndex(null)}
                     className="ml-1 flex h-8 w-8 items-center justify-center rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#F5D76E] hover:bg-[#D4AF37] hover:text-[#050505] transition-colors cursor-pointer"
                   >
@@ -925,17 +1219,18 @@ export default function CertificationsOrbit({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                  {activeLightboxCert.credentialUrl && (
-                    <a
-                      href={activeLightboxCert.credentialUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#C59B27] to-[#F5D76E] px-4 py-2 text-xs font-bold text-[#050505]"
-                    >
-                      <span>Verify Credential</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
+                  <a
+                    href={
+                      activeLightboxCert.credentialUrl ||
+                      activeLightboxCert.imageUrl
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#C59B27] to-[#F5D76E] px-4 py-2 text-xs font-bold text-[#050505]"
+                  >
+                    <span>View Original</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
 
                   <button
                     type="button"
