@@ -645,7 +645,7 @@ export default function PortfolioManagerModal({
                     />
                     <input
                       type="text"
-                      placeholder="Category (Data & SQL / AI & ML / Electronics & Hardware)"
+                      placeholder="Category (Electronics & Embedded Systems / VLSI & Digital Design / AI & Machine Learning / Data Science & Analytics)"
                       value={projForm.category}
                       onChange={(e) =>
                         setProjForm((p) => ({ ...p, category: e.target.value }))

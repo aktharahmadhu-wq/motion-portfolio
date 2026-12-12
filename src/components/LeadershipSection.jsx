@@ -81,7 +81,7 @@ export default function LeadershipSection() {
             className="lg:col-span-6 luxury-glass-strong rounded-3xl p-7 sm:p-9"
           >
             <h3 className="font-display text-xl sm:text-2xl font-bold text-[#F5F5F5]">
-              Verified{' '}
+              Documented{' '}
               <span className="text-[#F5D76E]">
                 Hackathons, Symposiums &amp; Workshops
               </span>

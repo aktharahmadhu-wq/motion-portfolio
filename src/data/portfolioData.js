@@ -1,6 +1,8 @@
 export const RESUME_FILE = {
   url: '/PK_Akthar_Ahmadhu_Resume(1).pdf',
   filename: 'PK_Akthar_Ahmadhu_Resume(1).pdf',
+  lastUpdated: 'December 4, 2026',
+  fileSize: '18 KB',
 };
 
 export const DEFAULT_PROFILE = {
@@ -131,39 +133,10 @@ export const UNIVERSE_DOMAINS = [
 
 export const SKILL_CATEGORIES = [
   {
-    id: 'programming',
-    title: 'Programming',
-    focusTag: 'Languages',
-    description:
-      'Core programming and query languages for engineering, analytics, and data workflows.',
-    items: ['Python', 'SQL'],
-  },
-  {
-    id: 'datascience',
-    title: 'Data Science',
-    focusTag: 'Analytics & Modeling',
-    description:
-      'Data cleaning, exploratory analysis, statistical visualization, and structured SQL pipelines.',
-    items: ['NumPy', 'Pandas', 'Matplotlib', 'Data Analysis', 'Data Science', 'SQL'],
-  },
-  {
-    id: 'aiml',
-    title: 'AI & Machine Learning',
-    focusTag: 'Intelligence',
-    description:
-      'Supervised classification/regression workflows, neural concepts, RAG systems, and prompt design.',
-    items: [
-      'Machine Learning',
-      'Deep Learning',
-      'Generative AI',
-      'Prompt Engineering',
-      'AI Tools',
-    ],
-  },
-  {
     id: 'electronics',
-    title: 'Electronics',
+    title: 'Electronics & Digital Systems',
     focusTag: 'ECE Foundations',
+    group: 'hardware',
     description:
       'Digital circuit reasoning, networking fundamentals, and hardware-level signal understanding.',
     items: [
@@ -171,31 +144,98 @@ export const SKILL_CATEGORIES = [
       'Digital Logic Design',
       'Basics of Networking',
     ],
+    relatedProjects: ['AI Circuit Doubt Solver', 'Wireless Road Vehicle Charging'],
+  },
+  {
+    id: 'vlsi',
+    title: 'VLSI & Digital Design',
+    focusTag: 'Silicon & Architecture',
+    group: 'hardware',
+    description:
+      'Foundational digital logic principles, circuit analysis, and ongoing Cadence EDA learning toward semiconductor architecture.',
+    items: ['Digital Logic Design', 'Digital Electronics', 'Cadence (learning)'],
+    relatedProjects: ['AI Circuit Doubt Solver'],
   },
   {
     id: 'embedded',
     title: 'Embedded Systems',
     focusTag: 'Hardware & Sensing',
+    group: 'hardware',
     description:
-      'Sensor interfacing, ultrasonic sensing systems, and edge prototyping concepts.',
+      'Sensor interfacing, ultrasonic non-contact sensing systems, and edge prototyping concepts.',
     items: ['Embedded Systems', 'Embedded Devices', 'Ultrasonic Sensing'],
+    relatedProjects: [
+      'Ultrasonic Rain Gauge & Flood Prevention System',
+      'Wireless Road Vehicle Charging',
+    ],
+  },
+  {
+    id: 'programming',
+    title: 'Programming & Databases',
+    focusTag: 'Languages & Query',
+    group: 'software',
+    description:
+      'Core programming and relational database querying for engineering pipelines, fraud screening, and structured analytics.',
+    items: ['Python', 'SQL'],
+    relatedProjects: [
+      'RedFlag – SQL Fraud Detection',
+      'SpendDNA',
+      'BingePlay Analytics',
+    ],
+  },
+  {
+    id: 'ai_ds',
+    title: 'AI & Data Science',
+    focusTag: 'Intelligence & Modeling',
+    group: 'software',
+    description:
+      'Data cleaning, exploratory analysis, supervised ML workflows, neural concepts, RAG pipelines, and prompt design.',
+    items: [
+      'NumPy',
+      'Pandas',
+      'Matplotlib',
+      'Data Analysis',
+      'Machine Learning',
+      'Deep Learning',
+      'Generative AI',
+      'Prompt Engineering',
+      'AI Tools',
+    ],
+    relatedProjects: [
+      'WhatsApp RAG Automation',
+      'NEXORA AI',
+      'Student Performance Prediction',
+      'Fake News Detection using Machine Learning',
+    ],
   },
   {
     id: 'tools',
-    title: 'Tools & Technologies',
-    focusTag: 'Workflow & EDA',
+    title: 'Development Tools',
+    focusTag: 'Workflow & Scientific Tools',
+    group: 'tools',
     description:
-      'Development environments, version control, spreadsheet diagnostics, and scientific tooling.',
+      'Development environments, version control, numerical computing, spreadsheet diagnostics, and documentation.',
     items: [
       'Git',
       'GitHub',
       'VS Code',
       'MATLAB',
-      'Cadence (learning)',
       'Microsoft Excel',
       'Microsoft PowerPoint',
     ],
+    relatedProjects: [
+      'Sales Operations Analytics',
+      'Bangalore Tech Salary Decoder',
+    ],
   },
+];
+
+export const PROJECT_CATEGORIES = [
+  'All',
+  'Electronics & Embedded Systems',
+  'VLSI & Digital Design',
+  'AI & Machine Learning',
+  'Data Science & Analytics',
 ];
 
 export const DEFAULT_PROJECTS = [
@@ -203,7 +243,7 @@ export const DEFAULT_PROJECTS = [
     id: 'redflag-sql-fraud',
     featured: true,
     title: 'RedFlag – SQL Fraud Detection',
-    category: 'Data & SQL',
+    category: 'Data Science & Analytics',
     description:
       'Pure-SQL fraud-detection engine designed to identify complex financial anomaly patterns across transaction data.',
     problem:
@@ -212,6 +252,17 @@ export const DEFAULT_PROJECTS = [
       'Detect suspicious financial patterns and multi-condition transaction anomalies directly inside SQL.',
     approach:
       'Structured pure-SQL analytical queries, windowing logic, and pattern-flagging rules to surface anomalous transaction clusters.',
+    workflowNodes: [
+      'Transaction Ledger Tables',
+      'SQL Window & Aggregate Rules',
+      'Multi-Condition Anomaly Filters',
+      'Flagged Risk Summary',
+    ],
+    implementationDetails: [
+      'Authored pure-SQL analytical queries executed directly against financial transaction tables without external ETL scripts.',
+      'Applied window functions and grouping thresholds to inspect transaction frequency and anomalous value spikes.',
+      'Isolated multi-condition pattern flags for suspicious cluster review and anomaly triage.',
+    ],
     documentedOutcome: '',
     technologies: ['SQL', 'Data Analysis', 'Anomaly Detection'],
     visualType: 'analytics',
@@ -222,7 +273,7 @@ export const DEFAULT_PROJECTS = [
     id: 'spenddna',
     featured: true,
     title: 'SpendDNA',
-    category: 'Data & SQL',
+    category: 'Data Science & Analytics',
     description:
       'Python analytics project that classifies bank transactions into spending categories and analyzes spending behaviour.',
     problem:
@@ -231,6 +282,17 @@ export const DEFAULT_PROJECTS = [
       'Automate transaction classification and uncover clear category-level behavioural trends.',
     approach:
       'Built a Python + Pandas categorization pipeline paired with Matplotlib visual breakdowns of spending distribution.',
+    workflowNodes: [
+      'Raw Bank Statement CSV',
+      'Pandas Cleaning & Tokenization',
+      'Category Classification Rules',
+      'Matplotlib Spending Breakdown',
+    ],
+    implementationDetails: [
+      'Parsed and normalized raw transaction descriptions using Python and Pandas DataFrames.',
+      'Mapped recurring merchants and keywords into structured personal spending categories.',
+      'Generated Matplotlib visual charts highlighting category shares and spending trends.',
+    ],
     documentedOutcome: '',
     technologies: ['Python', 'Pandas', 'Matplotlib', 'Data Science'],
     visualType: 'analytics',
@@ -241,7 +303,8 @@ export const DEFAULT_PROJECTS = [
     id: 'ultrasonic-flood-prevention',
     featured: true,
     title: 'Ultrasonic Rain Gauge & Flood Prevention System',
-    category: 'Electronics & Hardware',
+    category: 'Electronics & Embedded Systems',
+    relatedCategories: ['VLSI & Digital Design'],
     description:
       'Hardware-oriented project using ultrasonic sensing concepts to detect rising water levels and support early flood-prevention alerts.',
     problem:
@@ -250,6 +313,17 @@ export const DEFAULT_PROJECTS = [
       'Design a reliable sensor-based water-level monitoring prototype capable of triggering early flood alerts.',
     approach:
       'Combined ultrasonic distance sensing concepts with microcontroller threshold logic in C/C++ to monitor rising levels.',
+    workflowNodes: [
+      'Ultrasonic Time-of-Flight Sensor',
+      'Distance-to-Water Calculation',
+      'Watch / Alert Threshold Logic',
+      'Early Flood Warning Output',
+    ],
+    implementationDetails: [
+      'Applied non-contact ultrasonic pulse-echo distance calculation to track rising water height safely above liquid contact.',
+      'Structured multi-tier threshold evaluation separating Normal, Watch, and Alert operating bands.',
+      'Designed modular prototype sensing flow suitable for telemetry and local warning indicators.',
+    ],
     documentedOutcome: '',
     technologies: ['Embedded Systems', 'Microcontrollers', 'Ultrasonic Sensing', 'C / C++'],
     visualType: 'iot',
@@ -260,7 +334,8 @@ export const DEFAULT_PROJECTS = [
     id: 'ai-circuit-doubt-solver',
     featured: true,
     title: 'AI Circuit Doubt Solver',
-    category: 'AI & ML',
+    category: 'AI & Machine Learning',
+    relatedCategories: ['VLSI & Digital Design', 'Electronics & Embedded Systems'],
     description:
       'AI-powered assistant tailored for electronics concepts to analyze circuit questions and provide structured troubleshooting explanations.',
     problem:
@@ -269,6 +344,17 @@ export const DEFAULT_PROJECTS = [
       'Deliver structured, domain-aware explanations for digital and analog circuit questions.',
     approach:
       'Integrated structured prompt engineering and Generative AI reasoning around foundational electronics principles.',
+    workflowNodes: [
+      'Student Circuit Question',
+      'Domain Prompt Structuring',
+      'Generative AI Reasoning Layer',
+      'Step-by-Step Circuit Explanation',
+    ],
+    implementationDetails: [
+      'Engineered electronics-specific prompt templates distinguishing analog signal flow from digital logic behavior.',
+      'Structured AI outputs into step-by-step concept breakdowns, node checks, and common debugging pitfalls.',
+      'Built Python orchestration connecting user queries to structured generative explanations.',
+    ],
     documentedOutcome: '',
     technologies: ['Python', 'Generative AI', 'Digital Electronics', 'Prompt Engineering'],
     visualType: 'circuit',
@@ -279,7 +365,7 @@ export const DEFAULT_PROJECTS = [
     id: 'whatsapp-rag-automation',
     featured: true,
     title: 'WhatsApp RAG Automation',
-    category: 'AI & ML',
+    category: 'AI & Machine Learning',
     description:
       'Retrieval-Augmented Generation workflow automating context-grounded intelligent messaging responses over custom knowledge bases.',
     problem:
@@ -288,6 +374,17 @@ export const DEFAULT_PROJECTS = [
       'Ground automated messaging responses in curated knowledge documents via Retrieval-Augmented Generation.',
     approach:
       'Designed a Python RAG retrieval pipeline connecting indexed context chunks with automated WhatsApp message handling.',
+    workflowNodes: [
+      'Incoming WhatsApp Query',
+      'Indexed Knowledge Chunk Retrieval',
+      'Context-Grounded LLM Prompt',
+      'Automated Verified Reply',
+    ],
+    implementationDetails: [
+      'Chunked and indexed reference documents so responses retrieve factual source passages prior to generation.',
+      'Bound retrieved knowledge context into constrained Generative AI prompts to reduce unsupported answers.',
+      'Connected Python retrieval logic directly with automated message dispatch handling.',
+    ],
     documentedOutcome: '',
     technologies: ['Python', 'Generative AI', 'RAG Pipeline', 'Automation'],
     visualType: 'rag',
@@ -298,7 +395,7 @@ export const DEFAULT_PROJECTS = [
     id: 'nexora-ai',
     featured: true,
     title: 'NEXORA AI',
-    category: 'AI & ML',
+    category: 'AI & Machine Learning',
     description:
       'Next-generation intelligent assistant architecture unifying structured generative AI workflows and modern interactive design.',
     problem:
@@ -307,6 +404,17 @@ export const DEFAULT_PROJECTS = [
       'Architect a cohesive intelligent assistant interface powered by modern generative AI workflows.',
     approach:
       'Combined modular Python AI orchestration with clean interactive frontend ergonomics.',
+    workflowNodes: [
+      'Unified User Workspace Input',
+      'Modular Task Routing',
+      'Python Generative AI Engine',
+      'Structured Interactive Output',
+    ],
+    implementationDetails: [
+      'Unified research, drafting, and technical assistance flows under one streamlined assistant interface.',
+      'Designed modular Python backend workflows supporting clean separation between prompt templates and UI state.',
+      'Focused on low-friction modern web presentation aligned with dark minimalist UX principles.',
+    ],
     documentedOutcome: '',
     technologies: ['Generative AI', 'Deep Learning', 'Python', 'Modern Web'],
     visualType: 'nexora',
@@ -317,7 +425,7 @@ export const DEFAULT_PROJECTS = [
     id: 'sales-operations-analytics',
     featured: false,
     title: 'Sales Operations Analytics',
-    category: 'Data & SQL',
+    category: 'Data Science & Analytics',
     description:
       'Excel-based analytics and data-quality diagnostic project evaluating 2,000+ retail transactions.',
     problem:
@@ -326,6 +434,17 @@ export const DEFAULT_PROJECTS = [
       'Audit data quality and extract actionable sales operations metrics across retail records.',
     approach:
       'Built structured Excel diagnostic checks, pivot summaries, and operational KPI views.',
+    workflowNodes: [
+      '2,000+ Retail Records',
+      'Data Quality Audit Formulas',
+      'Pivot Table Aggregations',
+      'Operational KPI Summary',
+    ],
+    implementationDetails: [
+      'Screened over 2,000 retail transactions for missing values, duplicate entries, and formatting anomalies.',
+      'Constructed multi-dimensional pivot tables summarizing sales volume across segments.',
+      'Organized diagnostic checks into repeatable Excel review views.',
+    ],
     documentedOutcome: 'Evaluated 2,000+ retail transactions for data quality and sales diagnostics.',
     technologies: ['Microsoft Excel', 'Data Quality', 'Analytics'],
     visualType: 'analytics',
@@ -336,7 +455,7 @@ export const DEFAULT_PROJECTS = [
     id: 'bangalore-tech-salary-decoder',
     featured: false,
     title: 'Bangalore Tech Salary Decoder',
-    category: 'Data & SQL',
+    category: 'Data Science & Analytics',
     description:
       'Python analytics project exploring salary patterns in a synthetic dataset of 1,000 technology professionals in Bengaluru.',
     problem:
@@ -345,6 +464,17 @@ export const DEFAULT_PROJECTS = [
       'Analyze and visualize compensation distributions across tech profiles.',
     approach:
       'Used Python, Pandas, and Matplotlib for distribution analysis and role-wise comparisons.',
+    workflowNodes: [
+      '1,000 Synthetic Profiles CSV',
+      'Pandas Segmentation & Grouping',
+      'Distribution & Quantile Checks',
+      'Matplotlib Visual Comparisons',
+    ],
+    implementationDetails: [
+      'Cleaned and grouped 1,000 synthetic tech profiles across role families and experience brackets.',
+      'Computed descriptive distributions using Pandas aggregations.',
+      'Plotted role-wise compensation spread with Matplotlib for clear visual interpretation.',
+    ],
     documentedOutcome: 'Analyzed a synthetic dataset of 1,000 technology professionals in Bengaluru.',
     technologies: ['Python', 'Pandas', 'Matplotlib', 'Data Analysis'],
     visualType: 'analytics',
@@ -355,7 +485,7 @@ export const DEFAULT_PROJECTS = [
     id: 'student-performance-prediction',
     featured: false,
     title: 'Student Performance Prediction',
-    category: 'AI & ML',
+    category: 'AI & Machine Learning',
     description:
       'Machine learning pipeline modeling academic indicators with feature engineering and visualization to surface outcome patterns.',
     problem:
@@ -364,6 +494,17 @@ export const DEFAULT_PROJECTS = [
       'Model academic performance trends from structured student indicators.',
     approach:
       'Applied Python data preprocessing, feature exploration, and supervised machine learning models.',
+    workflowNodes: [
+      'Student Attribute Dataset',
+      'NumPy / Pandas Preprocessing',
+      'Feature Engineering & EDA',
+      'Supervised ML Prediction',
+    ],
+    implementationDetails: [
+      'Cleaned structured student attribute columns and engineered relevant predictive features in Pandas and NumPy.',
+      'Explored variable correlations with Matplotlib prior to model training.',
+      'Evaluated supervised machine learning classifiers/regressors to surface performance patterns.',
+    ],
     documentedOutcome: '',
     technologies: ['Python', 'Pandas', 'NumPy', 'Matplotlib', 'Machine Learning'],
     visualType: 'analytics',
@@ -374,7 +515,7 @@ export const DEFAULT_PROJECTS = [
     id: 'fake-news-detection',
     featured: false,
     title: 'Fake News Detection using Machine Learning',
-    category: 'AI & ML',
+    category: 'AI & Machine Learning',
     description:
       'NLP classification workflow using text preprocessing and supervised learning to distinguish factual reporting from misinformation.',
     problem:
@@ -383,6 +524,17 @@ export const DEFAULT_PROJECTS = [
       'Classify news text using NLP feature extraction and supervised ML.',
     approach:
       'Implemented text cleaning, vectorization, and supervised classification in Python.',
+    workflowNodes: [
+      'Raw News Article Text',
+      'Token Cleaning & Normalization',
+      'Text Vectorization Features',
+      'Supervised Binary Classifier',
+    ],
+    implementationDetails: [
+      'Applied NLP text normalization and tokenization to strip noise and standardize article corpora.',
+      'Converted textual bodies into numerical feature vectors suitable for supervised training.',
+      'Trained supervised binary classification models in Python to separate factual reporting from misinformation.',
+    ],
     documentedOutcome: '',
     technologies: ['Python', 'NLP', 'Machine Learning'],
     visualType: 'nlp',
@@ -393,7 +545,7 @@ export const DEFAULT_PROJECTS = [
     id: 'group-dna-whatsapp',
     featured: false,
     title: 'GROUP-DNA WhatsApp Chat Analysis',
-    category: 'Data & SQL',
+    category: 'Data Science & Analytics',
     description:
       'Python-based analysis system for extracting conversation and activity insights from WhatsApp chat data.',
     problem:
@@ -402,6 +554,17 @@ export const DEFAULT_PROJECTS = [
       'Parse raw chat exports into structured activity metrics and visual summaries.',
     approach:
       'Built a Python text parser with Pandas aggregation and Matplotlib activity charts.',
+    workflowNodes: [
+      'Raw Chat Export TXT',
+      'Timestamp & Sender Regex Parser',
+      'Pandas Engagement Aggregation',
+      'Matplotlib Activity Visuals',
+    ],
+    implementationDetails: [
+      'Constructed a Python text parser extracting timestamps, active participants, and message bodies.',
+      'Aggregated hourly, daily, and participant engagement distributions in Pandas.',
+      'Rendered activity trend visuals via Matplotlib.',
+    ],
     documentedOutcome: '',
     technologies: ['Python', 'Data Analysis', 'Matplotlib'],
     visualType: 'nlp',
@@ -412,7 +575,7 @@ export const DEFAULT_PROJECTS = [
     id: 'bingeplay-analytics',
     featured: false,
     title: 'BingePlay Analytics',
-    category: 'Data & SQL',
+    category: 'Data Science & Analytics',
     description:
       'Python and SQL project focused on streaming-platform performance, user behaviour, MRR, content strategy and churn.',
     problem:
@@ -421,6 +584,17 @@ export const DEFAULT_PROJECTS = [
       'Analyze user behaviour, MRR, content strategy, and churn drivers using Python and SQL.',
     approach:
       'Combined SQL metric queries with Python behavioural segmentation.',
+    workflowNodes: [
+      'Subscription & Playback Tables',
+      'SQL MRR & Cohort Queries',
+      'Python Retention Segmentation',
+      'Content & Churn Strategy Insights',
+    ],
+    implementationDetails: [
+      'Queried playback engagement, Monthly Recurring Revenue (MRR), and churn indicators with SQL.',
+      'Segmented user retention cohorts in Python to align content strategy with subscriber behaviour.',
+      'Synthesized KPI views highlighting retention and churn drivers.',
+    ],
     documentedOutcome: '',
     technologies: ['Python', 'SQL', 'Data Science'],
     visualType: 'analytics',
@@ -431,7 +605,8 @@ export const DEFAULT_PROJECTS = [
     id: 'wireless-road-vehicle-charging',
     featured: false,
     title: 'Wireless Road Vehicle Charging',
-    category: 'Electronics & Hardware',
+    category: 'Electronics & Embedded Systems',
+    relatedCategories: ['VLSI & Digital Design'],
     description:
       'Engineering project exploring dynamic wireless power transfer and charging concepts for road vehicles.',
     problem:
@@ -440,6 +615,17 @@ export const DEFAULT_PROJECTS = [
       'Investigate contactless power transfer principles applied to road vehicle charging.',
     approach:
       'Explored inductive/wireless energy transfer architecture and embedded system considerations.',
+    workflowNodes: [
+      'Primary Roadway Coil Array',
+      'Inductive Resonant Coupling',
+      'Vehicle Receiver Conditioning',
+      'Embedded Monitoring Control',
+    ],
+    implementationDetails: [
+      'Studied inductive coupling geometry and alignment principles for roadway-to-vehicle energy transfer.',
+      'Evaluated embedded sensing and switching requirements for segment activation only when a vehicle passes overhead.',
+      'Documented hardware system architecture linking power transfer coils with monitoring control logic.',
+    ],
     documentedOutcome: '',
     technologies: ['Electronics', 'Embedded Concepts', 'Power Transfer'],
     visualType: 'circuit',
@@ -791,6 +977,7 @@ export const DEFAULT_EXPERIENCE = [
   {
     id: 'exp-education',
     period: '2025 – 2029 (Expected)',
+    categoryTag: 'Education',
     title: 'B.Tech. Electronics & Communication Engineering (Data Science)',
     subtitle: 'SRM Institute of Science and Technology, Tiruchirappalli • CGPA 9.38',
     description:
@@ -799,16 +986,18 @@ export const DEFAULT_EXPERIENCE = [
   },
   {
     id: 'exp-unlox',
-    period: 'Ongoing • Internship',
+    period: 'Completed Nov 2026 • Internship',
+    categoryTag: 'Internship',
     title: 'Data Science Intern',
     subtitle: 'Unlox | Job Bridge & Finsentsis',
     description:
-      'Developing practical data-science skills through project-oriented work and analytics, applying Python and data-analysis concepts to real-world problem solving.',
+      'Completed project-oriented Data Science internship and Unlox Edge Job Bridge program (#UNXDS-INT-2654), applying Python and analytical workflows to structured datasets.',
     tags: ['Python', 'Data Science', 'Analytics', 'UNXDS-INT-2654'],
   },
   {
     id: 'exp-ieee-eds',
     period: 'Leadership Role',
+    categoryTag: 'Leadership',
     title: 'Student Chair | IEEE Electron Devices Society (IEEE EDS)',
     subtitle: 'SRMIST Tiruchirappalli',
     description:
@@ -816,17 +1005,29 @@ export const DEFAULT_EXPERIENCE = [
     tags: ['IEEE EDS', 'Student Chair', 'Electron Devices'],
   },
   {
-    id: 'exp-projects-dev',
-    period: 'Technical Development',
-    title: 'SQL, Python Analytics, AI & Embedded Systems Builds',
-    subtitle: 'Applied Engineering Portfolio',
+    id: 'exp-hackathons',
+    period: '2026 • Competitions & Symposia',
+    categoryTag: 'Hackathons',
+    title: 'Hackathons, Data Competitions & Technical Symposia',
+    subtitle: 'Adobe • NIT • SRMIST • Election Commission of India',
     description:
-      'Built RedFlag – SQL Fraud Detection, SpendDNA, Ultrasonic Rain Gauge & Flood Prevention System, Sales Operations Analytics (2,000+ transactions), AI Circuit Doubt Solver, and WhatsApp RAG Automation.',
-    tags: ['SQL', 'Python', 'Embedded', 'Generative AI'],
+      "Participated in Adobe University Hackathon (Aug 2026), VORTEX – NIT Technical Symposium, Data Wars of YUVA at SRMIST, TERRANOVA '26 sustainability event, and SVEEP 2026 voters awareness programme.",
+    tags: ['Adobe Hackathon', 'VORTEX NIT', 'Data Wars of YUVA', "TERRANOVA '26"],
+  },
+  {
+    id: 'exp-learning',
+    period: '2025 – 2026 • Learning Milestones',
+    categoryTag: 'Learning',
+    title: 'Multi-Platform Technical Certifications & Engineering Builds',
+    subtitle: 'NVIDIA • IBM • Google • MathWorks • Infosys • HP LIFE',
+    description:
+      'Completed technical courses spanning MATLAB Onramp, Introduction to Networking, IBM Python for Data Science, Google Prompt Engineering, and Infosys GenAI/Python alongside applied SQL, AI, and embedded projects.',
+    tags: ['NVIDIA', 'IBM', 'Google', 'MathWorks', 'Infosys'],
   },
   {
     id: 'exp-instalation',
     period: 'Completed • Outreach',
+    categoryTag: 'Leadership',
     title: 'Student Ambassador',
     subtitle: 'Instalation',
     description:
@@ -893,10 +1094,10 @@ export const ACHIEVEMENTS_LIST = [
       'Completed Unlox Edge Certification in Data Science (#UNXDS-2026-5386) and Data Science Internship with Finsentsis (#UNXDS-INT-2654).',
   },
   {
-    title: '24 Verified Industry & Technical Certifications',
+    title: 'Industry, Technical & Academic Credentials',
     category: 'Continuous Learning',
     detail:
-      'Completed verified credentials across NVIDIA, IBM, Google, MathWorks, Infosys Springboard, GUVI/HCL, HP LIFE, and university partners.',
+      'Earned technical courses, internship completion, and participation credentials across NVIDIA, IBM, Google, MathWorks, Infosys, GUVI/HCL, HP LIFE, and university events.',
   },
   {
     title: 'Hackathons, Symposiums & National Initiatives',

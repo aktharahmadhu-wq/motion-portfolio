@@ -73,6 +73,27 @@ function normalizeOrgName(org) {
 }
 
 /**
+ * Computes strictly evidence-backed verification status from credential URL / ID.
+ */
+function getCredentialEvidence(cert) {
+  const url =
+    typeof cert?.credentialUrl === 'string' ? cert.credentialUrl.trim() : '';
+  const id =
+    typeof cert?.credentialId === 'string' ? cert.credentialId.trim() : '';
+
+  if (url && (url.includes('coursera.org/verify/') || id.length > 0)) {
+    return { kind: 'verified', label: 'Verified Credential', url };
+  }
+  if (url) {
+    return { kind: 'portal', label: 'Issuer Portal', url };
+  }
+  if (id) {
+    return { kind: 'id', label: `ID: ${id}`, url: null };
+  }
+  return { kind: 'documented', label: 'Certificate On File', url: null };
+}
+
+/**
  * Isolated 3D Orbit Stage:
  * Updates DOM transforms directly via refs inside requestAnimationFrame so the
  * Bento gallery below never re-renders at 60fps.
@@ -296,7 +317,7 @@ function OrbitStage({
                 <div className="mt-2 pt-2 border-t border-[#D4AF37]/15 flex items-center justify-between text-[10px] text-[#A0A0A0]">
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3 w-3 text-[#D4AF37]" />
-                    {cert.date || 'Verified'}
+                    {cert.date || 'Certificate'}
                   </span>
                   <span className="text-[#F5D76E] font-medium">Spotlight →</span>
                 </div>
@@ -453,10 +474,38 @@ const BentoCertificateCard = memo(function BentoCertificateCard({
             <span>View Certificate</span>
           </button>
 
-          <span className="inline-flex items-center gap-1 text-[11px] text-[#E6C76A]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" />
-            Verified
-          </span>
+          {(() => {
+            const evidence = getCredentialEvidence(cert);
+            if (evidence.url) {
+              return (
+                <a
+                  href={evidence.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] text-[#E6C76A] hover:text-white transition-colors"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" />
+                  <span>{evidence.label}</span>
+                </a>
+              );
+            }
+            if (evidence.kind === 'id') {
+              return (
+                <span
+                  title={evidence.label}
+                  className="inline-flex items-center gap-1 text-[10px] font-mono text-[#E6C76A] max-w-[140px] truncate"
+                >
+                  <ShieldCheck className="h-3 w-3 text-[#D4AF37] shrink-0" />
+                  <span className="truncate">{evidence.label}</span>
+                </span>
+              );
+            }
+            return (
+              <span className="text-[11px] text-[#A0A0A0]">
+                {evidence.label}
+              </span>
+            );
+          })()}
         </div>
       </div>
     </motion.article>
@@ -487,6 +536,7 @@ export default function CertificationsOrbit({
   onOpenManager,
 }) {
   const [smartFilter, setSmartFilter] = useState('All');
+  const [orgFilter, setOrgFilter] = useState('All Organizations');
   const [searchQuery, setSearchQuery] = useState('');
   const [frontIndex, setFrontIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
@@ -520,7 +570,14 @@ export default function CertificationsOrbit({
     [certificates]
   );
 
-  // Dynamic statistics from actual portfolio data
+  const organizations = useMemo(() => {
+    const unique = Array.from(
+      new Set(publishedCerts.map((c) => normalizeOrgName(c.organization)))
+    ).sort();
+    return ['All Organizations', ...unique];
+  }, [publishedCerts]);
+
+  // Dynamic statistics from actual portfolio data (no invented numbers)
   const stats = useMemo(() => {
     const totalCount = publishedCerts.length;
     const technicalCount = publishedCerts.filter(
@@ -529,38 +586,52 @@ export default function CertificationsOrbit({
     const platformCount = new Set(
       publishedCerts.map((c) => normalizeOrgName(c.organization))
     ).size;
-    const internshipCount = publishedCerts.filter(
-      (c) => c.category === 'Internship'
+    const evidencedCount = publishedCerts.filter(
+      (c) =>
+        (typeof c.credentialUrl === 'string' && c.credentialUrl.trim().length > 0) ||
+        (typeof c.credentialId === 'string' && c.credentialId.trim().length > 0)
     ).length;
 
     return [
-      { label: 'Total Certifications', value: totalCount },
+      { label: 'Published Credentials', value: totalCount },
       { label: 'Technical Certifications', value: technicalCount },
-      { label: 'Learning Platforms', value: platformCount },
-      { label: 'Internship Experiences', value: internshipCount },
+      { label: 'Issuing Organizations', value: platformCount },
+      { label: 'With Verify Link / ID', value: evidencedCount },
     ];
   }, [publishedCerts]);
 
-  // Smart filtering + live search
+  // Smart filtering + organization filter + live search
   const filteredCerts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return publishedCerts.filter((c) => {
       const matchesFilter =
         smartFilter === 'All'
           ? true
-          : (c.domainTag || c.category) === smartFilter;
+          : (c.domainTag || c.category) === smartFilter ||
+            c.category === smartFilter;
       if (!matchesFilter) return false;
+
+      if (
+        orgFilter !== 'All Organizations' &&
+        normalizeOrgName(c.organization) !== orgFilter
+      ) {
+        return false;
+      }
+
       if (!q) return true;
       return (
         c.title.toLowerCase().includes(q) ||
         c.organization.toLowerCase().includes(q) ||
-        (c.domainTag || '').toLowerCase().includes(q)
+        (c.domainTag || '').toLowerCase().includes(q) ||
+        (c.credentialId || '').toLowerCase().includes(q)
       );
     });
-  }, [publishedCerts, smartFilter, searchQuery]);
+  }, [publishedCerts, smartFilter, orgFilter, searchQuery]);
 
   const isDefaultAllView =
-    smartFilter === 'All' && searchQuery.trim().length === 0;
+    smartFilter === 'All' &&
+    orgFilter === 'All Organizations' &&
+    searchQuery.trim().length === 0;
 
   const featuredCerts = useMemo(
     () => publishedCerts.filter((c) => c.featured),
@@ -602,7 +673,7 @@ export default function CertificationsOrbit({
   useEffect(() => {
     setMobileIndex(0);
     setFrontIndex(0);
-  }, [smartFilter, searchQuery]);
+  }, [smartFilter, orgFilter, searchQuery]);
 
   const isMobile = viewportWidth < 768;
   const count = orbitCerts.length;
@@ -678,7 +749,7 @@ export default function CertificationsOrbit({
               <span className="text-[#D4AF37]/50">/</span>
               <span>Digital Credential Gallery</span>
               <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 px-2 py-0.5 font-mono text-[10px] text-[#F5D76E]">
-                <AnimatedCounter value={publishedCerts.length} /> Verified
+                <AnimatedCounter value={publishedCerts.length} /> Credentials
               </span>
             </div>
 
@@ -765,26 +836,41 @@ export default function CertificationsOrbit({
             })}
           </div>
 
-          <div className="relative w-full lg:w-72 shrink-0">
-            <Search className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search title or organization..."
-              aria-label="Search certificates by title or issuing organization"
-              className="w-full rounded-full border border-[#D4AF37]/30 bg-[#0A0A0A]/90 pl-10 pr-9 py-2 text-xs text-[#F5F5F5] placeholder-[#A0A0A0] focus:border-[#F5D76E] focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A0A0A0] hover:text-white cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <select
+              value={orgFilter}
+              onChange={(e) => setOrgFilter(e.target.value)}
+              aria-label="Filter certificates by issuing organization"
+              className="rounded-full border border-[#D4AF37]/30 bg-[#0A0A0A]/95 px-3.5 py-2 text-xs text-[#E6C76A] focus:border-[#F5D76E] focus:outline-none cursor-pointer"
+            >
+              {organizations.map((org) => (
+                <option key={org} value={org} className="bg-[#0A0A0A] text-[#F5F5F5]">
+                  {org}
+                </option>
+              ))}
+            </select>
+
+            <div className="relative w-full sm:w-64 shrink-0">
+              <Search className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, org, or ID..."
+                aria-label="Search certificates by title, issuing organization, or credential ID"
+                className="w-full rounded-full border border-[#D4AF37]/30 bg-[#0A0A0A]/90 pl-10 pr-9 py-2 text-xs text-[#F5F5F5] placeholder-[#A0A0A0] focus:border-[#F5D76E] focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A0A0A0] hover:text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -899,7 +985,7 @@ export default function CertificationsOrbit({
                         {cert.organization}
                       </p>
                       <p className="mt-1 text-[10px] text-[#A0A0A0]">
-                        {cert.date || 'Verified'}
+                        {cert.date || 'Certificate'}
                       </p>
                     </motion.button>
                   );
@@ -1049,12 +1135,12 @@ export default function CertificationsOrbit({
                 </div>
               )}
 
-              {/* 4. Additional Verified Credentials */}
+              {/* 4. Additional Credentials */}
               {extraCerts.length > 0 && (
                 <div>
                   <SubsectionHeading
                     icon={ShieldCheck}
-                    title="Additional Verified Credentials"
+                    title="Additional Credentials"
                     count={extraCerts.length}
                     subtitle="Additional university and professional credentials from your uploaded archive."
                   />
@@ -1073,7 +1159,7 @@ export default function CertificationsOrbit({
             </motion.div>
           ) : (
             <motion.div
-              key={`${smartFilter}-${searchQuery}`}
+              key={`${smartFilter}-${orgFilter}-${searchQuery}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -1083,14 +1169,19 @@ export default function CertificationsOrbit({
                 icon={Award}
                 title={
                   smartFilter === 'All'
-                    ? 'Matching Certificates'
+                    ? orgFilter === 'All Organizations'
+                      ? 'Matching Certificates'
+                      : orgFilter
                     : smartFilter
                 }
                 count={filteredCerts.length}
                 subtitle={
-                  searchQuery.trim()
-                    ? `Filtered by "${searchQuery.trim()}"`
-                    : undefined
+                  [
+                    orgFilter !== 'All Organizations' ? orgFilter : '',
+                    searchQuery.trim() ? `"${searchQuery.trim()}"` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' • ') || undefined
                 }
               />
 
@@ -1114,6 +1205,7 @@ export default function CertificationsOrbit({
                     type="button"
                     onClick={() => {
                       setSmartFilter('All');
+                      setOrgFilter('All Organizations');
                       setSearchQuery('');
                     }}
                     className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#101010] px-5 py-2 text-xs font-semibold text-[#F5D76E] hover:bg-[#D4AF37] hover:text-[#050505] transition-colors cursor-pointer"
@@ -1233,7 +1325,7 @@ export default function CertificationsOrbit({
                   <p className="text-xs text-[#A0A0A0] mt-0.5">
                     {activeLightboxCert.date
                       ? `Completed: ${activeLightboxCert.date}`
-                      : 'Verified Credential'}
+                      : 'Certificate On File'}
                     {activeLightboxCert.credentialId
                       ? ` • ID: ${activeLightboxCert.credentialId}`
                       : ''}
@@ -1242,17 +1334,32 @@ export default function CertificationsOrbit({
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <a
-                    href={
-                      activeLightboxCert.credentialUrl ||
-                      activeLightboxCert.imageUrl
-                    }
+                    href={activeLightboxCert.imageUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#C59B27] to-[#F5D76E] px-4 py-2 text-xs font-bold text-[#050505]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#101010] px-4 py-2 text-xs font-semibold text-[#F5D76E] hover:border-[#F5D76E] transition-colors"
                   >
-                    <span>View Original</span>
+                    <span>Open Original File</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
+
+                  {activeLightboxCert.credentialUrl && (
+                    <a
+                      href={activeLightboxCert.credentialUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#C59B27] to-[#F5D76E] px-4 py-2 text-xs font-bold text-[#050505]"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <span>
+                        {activeLightboxCert.credentialUrl.includes('coursera.org/verify/') ||
+                        activeLightboxCert.credentialId
+                          ? 'Verify Credential'
+                          : 'Issuer Portal'}
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
 
                   <button
                     type="button"

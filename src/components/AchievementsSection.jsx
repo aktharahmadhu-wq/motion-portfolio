@@ -32,9 +32,9 @@ export default function AchievementsSection({ certificates = [] }) {
         <SectionHeader
           number="09"
           eyebrow="Achievements"
-          title="Verified"
+          title="Documented"
           accent="Recognition"
-          subtitle="Documented academic excellence, IEEE leadership, industry internship, and national participation."
+          subtitle="Academic record, IEEE leadership, industry internship, and national participation milestones."
         />
 
         {/* Architectural Hairline Grid */}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -10,8 +10,11 @@ import {
   MessageCircle,
   Phone,
   Send,
+  Shield,
 } from 'lucide-react';
 import SectionHeader from './SectionHeader';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function isValidHttpUrl(val) {
   if (!val) return false;
@@ -31,22 +34,84 @@ export default function ContactSection({ profile }) {
     message: '',
     honey: '',
   });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [status, setStatus] = useState('idle'); // 'idle' | 'sending' | 'sent' | 'error'
   const [statusMessage, setStatusMessage] = useState('');
+  const [fallbackMailtoUrl, setFallbackMailtoUrl] = useState('');
+  const mountedAtRef = useRef(Date.now());
+  const lastSentAtRef = useRef(0);
 
   const recipientEmail = profile.email || 'aktharahmadhu@gmail.com';
   const hasValidWhatsApp = isValidHttpUrl(profile.whatsappUrl);
 
+  const validateForm = () => {
+    const next = {};
+    const nameTrim = form.name.trim();
+    const emailTrim = form.email.trim();
+    const msgTrim = form.message.trim();
+
+    if (!nameTrim) {
+      next.name = 'Please enter your name.';
+    } else if (nameTrim.length < 2) {
+      next.name = 'Name must be at least 2 characters.';
+    }
+
+    if (!emailTrim) {
+      next.email = 'Please enter your email address.';
+    } else if (!EMAIL_REGEX.test(emailTrim)) {
+      next.email = 'Please enter a valid email address (e.g. name@domain.com).';
+    }
+
+    if (!msgTrim) {
+      next.message = 'Please enter a message.';
+    } else if (msgTrim.length < 10) {
+      next.message = 'Please share a bit more detail (minimum 10 characters).';
+    }
+
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleFieldChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[field];
+        return copy;
+      });
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return;
-    if (form.honey) return; // Honeypot spam guard
+
+    // Spam protection: honeypot + automated sub-second submission guard
+    if (form.honey) return;
+    if (Date.now() - mountedAtRef.current < 1200) {
+      setStatus('error');
+      setStatusMessage('Please wait a moment before submitting the form.');
+      return;
+    }
+    if (lastSentAtRef.current && Date.now() - lastSentAtRef.current < 20000) {
+      setStatus('error');
+      setStatusMessage('Please wait a few seconds before sending another message.');
+      return;
+    }
+
+    if (!validateForm()) return;
 
     setStatus('sending');
     setStatusMessage('');
+    setFallbackMailtoUrl('');
 
     const subjectText =
       form.subject.trim() || `Portfolio Inquiry from ${form.name.trim()}`;
+    const mailSubject = encodeURIComponent(subjectText);
+    const mailBody = encodeURIComponent(
+      `Name: ${form.name.trim()}\nEmail: ${form.email.trim()}\n\n${form.message.trim()}`
+    );
+    const directMailHref = `mailto:${recipientEmail}?subject=${mailSubject}&body=${mailBody}`;
 
     try {
       const response = await fetch(
@@ -74,21 +139,19 @@ export default function ContactSection({ profile }) {
         throw new Error(data?.message || 'Unable to deliver message right now.');
       }
 
+      lastSentAtRef.current = Date.now();
       setStatus('sent');
       setStatusMessage(
-        `Message delivered to ${recipientEmail}. (If this is your first submission, check Gmail once to confirm FormSubmit activation.)`
+        `Message delivered to ${recipientEmail}. Thank you for reaching out!`
       );
       setForm({ name: '', email: '', subject: '', message: '', honey: '' });
+      setFieldErrors({});
     } catch {
       setStatus('error');
+      setFallbackMailtoUrl(directMailHref);
       setStatusMessage(
-        `Direct delivery was blocked by network/browser settings. Opening mail client for ${recipientEmail}...`
+        `Unable to reach mail relay automatically. Click "Open Mail App" below to send directly to ${recipientEmail}.`
       );
-      const mailSubject = encodeURIComponent(subjectText);
-      const mailBody = encodeURIComponent(
-        `Name: ${form.name.trim()}\nEmail: ${form.email.trim()}\n\n${form.message.trim()}`
-      );
-      window.location.href = `mailto:${recipientEmail}?subject=${mailSubject}&body=${mailBody}`;
     }
   };
 
@@ -240,6 +303,7 @@ export default function ContactSection({ profile }) {
             <div className="lg:col-span-7">
               <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="rounded-2xl border border-[#D4AF37]/20 bg-[#080808]/85 p-6 sm:p-8 space-y-4"
               >
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -248,38 +312,52 @@ export default function ContactSection({ profile }) {
                       htmlFor="contact-name"
                       className="block text-xs font-medium text-[#E6C76A] mb-1.5"
                     >
-                      Your Name
+                      Your Name <span className="text-[#D4AF37]">*</span>
                     </label>
                     <input
                       id="contact-name"
                       type="text"
                       required
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'err-contact-name' : undefined}
                       value={form.name}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, name: e.target.value }))
-                      }
+                      onChange={(e) => handleFieldChange('name', e.target.value)}
                       placeholder="Enter your name"
-                      className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#101010] px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#A6A6A6]/60 focus:border-[#F5D76E] focus:outline-none"
+                      className={`w-full rounded-xl border bg-[#101010] px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#A6A6A6]/60 focus:border-[#F5D76E] focus:outline-none ${
+                        fieldErrors.name ? 'border-amber-400/75' : 'border-[#D4AF37]/25'
+                      }`}
                     />
+                    {fieldErrors.name && (
+                      <p id="err-contact-name" className="mt-1 text-[11px] text-amber-300">
+                        {fieldErrors.name}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label
                       htmlFor="contact-email"
                       className="block text-xs font-medium text-[#E6C76A] mb-1.5"
                     >
-                      Your Email
+                      Your Email <span className="text-[#D4AF37]">*</span>
                     </label>
                     <input
                       id="contact-email"
                       type="email"
                       required
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? 'err-contact-email' : undefined}
                       value={form.email}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, email: e.target.value }))
-                      }
+                      onChange={(e) => handleFieldChange('email', e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#101010] px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#A6A6A6]/60 focus:border-[#F5D76E] focus:outline-none"
+                      className={`w-full rounded-xl border bg-[#101010] px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#A6A6A6]/60 focus:border-[#F5D76E] focus:outline-none ${
+                        fieldErrors.email ? 'border-amber-400/75' : 'border-[#D4AF37]/25'
+                      }`}
                     />
+                    {fieldErrors.email && (
+                      <p id="err-contact-email" className="mt-1 text-[11px] text-amber-300">
+                        {fieldErrors.email}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -294,9 +372,7 @@ export default function ContactSection({ profile }) {
                     id="contact-subject"
                     type="text"
                     value={form.subject}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, subject: e.target.value }))
-                    }
+                    onChange={(e) => handleFieldChange('subject', e.target.value)}
                     placeholder="Internship, technical collaboration, or IEEE EDS"
                     className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#101010] px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#A6A6A6]/60 focus:border-[#F5D76E] focus:outline-none"
                   />
@@ -307,19 +383,26 @@ export default function ContactSection({ profile }) {
                     htmlFor="contact-message"
                     className="block text-xs font-medium text-[#E6C76A] mb-1.5"
                   >
-                    Message
+                    Message <span className="text-[#D4AF37]">*</span>
                   </label>
                   <textarea
                     id="contact-message"
                     rows={4}
                     required
+                    aria-invalid={Boolean(fieldErrors.message)}
+                    aria-describedby={fieldErrors.message ? 'err-contact-message' : undefined}
                     value={form.message}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, message: e.target.value }))
-                    }
+                    onChange={(e) => handleFieldChange('message', e.target.value)}
                     placeholder="Write your message..."
-                    className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#101010] px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#A6A6A6]/60 focus:border-[#F5D76E] focus:outline-none resize-none"
+                    className={`w-full rounded-xl border bg-[#101010] px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#A6A6A6]/60 focus:border-[#F5D76E] focus:outline-none resize-none ${
+                      fieldErrors.message ? 'border-amber-400/75' : 'border-[#D4AF37]/25'
+                    }`}
                   />
+                  {fieldErrors.message && (
+                    <p id="err-contact-message" className="mt-1 text-[11px] text-amber-300">
+                      {fieldErrors.message}
+                    </p>
+                  )}
                 </div>
 
                 {/* Honeypot anti-spam field */}
@@ -336,37 +419,61 @@ export default function ContactSection({ profile }) {
                   aria-hidden="true"
                 />
 
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-                  <button
-                    type="submit"
-                    disabled={status === 'sending'}
-                    className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] px-7 py-3 text-sm font-bold text-[#050505] shadow-[0_0_26px_rgba(212,175,55,0.4)] hover:shadow-[0_0_36px_rgba(245,215,110,0.65)] disabled:opacity-70 transition-all cursor-pointer"
-                  >
-                    {status === 'sending' ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Sending...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Send Message</span>
-                        <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </>
-                    )}
-                  </button>
+                <div className="pt-2 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <button
+                      type="submit"
+                      disabled={status === 'sending'}
+                      className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] px-7 py-3 text-sm font-bold text-[#050505] shadow-[0_0_26px_rgba(212,175,55,0.4)] hover:shadow-[0_0_36px_rgba(245,215,110,0.65)] disabled:opacity-70 transition-all cursor-pointer"
+                    >
+                      {status === 'sending' ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Sending...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Send Message</span>
+                          <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </>
+                      )}
+                    </button>
+
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#A0A0A0]">
+                      <Shield className="h-3.5 w-3.5 text-[#D4AF37]" />
+                      <span>Spam-protected delivery</span>
+                    </span>
+                  </div>
 
                   {status === 'sent' && (
-                    <span className="inline-flex items-start gap-1.5 text-xs font-medium text-[#F5D76E] max-w-sm">
+                    <div
+                      role="status"
+                      className="flex items-start gap-2 rounded-xl border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-4 py-3 text-xs font-medium text-[#F5D76E]"
+                    >
                       <CheckCircle2 className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5" />
                       <span>{statusMessage}</span>
-                    </span>
+                    </div>
                   )}
 
                   {status === 'error' && (
-                    <span className="inline-flex items-start gap-1.5 text-xs font-medium text-amber-300 max-w-sm">
-                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                      <span>{statusMessage}</span>
-                    </span>
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-200"
+                    >
+                      <span className="inline-flex items-start gap-2">
+                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
+                        <span>{statusMessage}</span>
+                      </span>
+                      {fallbackMailtoUrl && (
+                        <a
+                          href={fallbackMailtoUrl}
+                          className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-[#101010] px-3.5 py-1.5 text-[11px] font-semibold text-[#F5D76E] hover:bg-[#D4AF37] hover:text-[#050505] transition-colors"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>Open Mail App</span>
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
               </form>

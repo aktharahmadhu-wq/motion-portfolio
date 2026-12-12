@@ -85,7 +85,11 @@ function MagneticButton({ children, className, onClick, href, download }) {
   );
 }
 
-export default function HeroSection({ profile, introRevealed = true }) {
+export default function HeroSection({
+  profile,
+  introRevealed = true,
+  onOpenResume,
+}) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const scrollTo = (id) => {
@@ -163,12 +167,11 @@ export default function HeroSection({ profile, introRevealed = true }) {
               </MagneticButton>
 
               <MagneticButton
-                href={RESUME_FILE.url}
-                download={RESUME_FILE.filename}
-                className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#101010]/90 px-6 py-3 text-sm font-semibold text-[#F5D76E] hover:border-[#F5D76E] hover:bg-[#D4AF37]/12"
+                onClick={onOpenResume}
+                className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#101010]/90 px-6 py-3 text-sm font-semibold text-[#F5D76E] hover:border-[#F5D76E] hover:bg-[#D4AF37]/12 cursor-pointer"
               >
                 <Download className="h-4 w-4" />
-                <span>Download Resume</span>
+                <span>Resume PDF</span>
               </MagneticButton>
 
               <button

@@ -1,19 +1,86 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  ArrowRight,
   ArrowUpRight,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  GitBranch,
   Github,
   Layers,
   Plus,
   Sparkles,
+  Workflow,
   X,
 } from 'lucide-react';
 import SectionHeader from './SectionHeader';
+import { PROJECT_CATEGORIES } from '../data/portfolioData';
 
-const PROJECT_FILTERS = ['All', 'Data & SQL', 'AI & ML', 'Electronics & Hardware'];
+const CATEGORY_ALIAS = {
+  'Data & SQL': 'Data Science & Analytics',
+  'AI & ML': 'AI & Machine Learning',
+  'Electronics & Hardware': 'Electronics & Embedded Systems',
+};
+
+function normalizeProjectCategory(cat) {
+  return CATEGORY_ALIAS[cat] || cat || 'AI & Machine Learning';
+}
+
+function matchesProjectCategory(project, filter) {
+  if (filter === 'All') return true;
+  const primary = normalizeProjectCategory(project.category);
+  if (primary === filter) return true;
+  return (
+    Array.isArray(project.relatedCategories) &&
+    project.relatedCategories.includes(filter)
+  );
+}
+
+function ProjectWorkflowDiagram({ project }) {
+  const nodes =
+    Array.isArray(project.workflowNodes) && project.workflowNodes.length > 0
+      ? project.workflowNodes
+      : [
+          'Input / Source Data',
+          project.technologies?.[0] || 'Core Processing',
+          project.approach ? 'Engineering Logic' : 'Model / Circuit Layer',
+          'Verified Output',
+        ];
+
+  return (
+    <div className="mt-6 rounded-2xl border border-[#D4AF37]/25 bg-[#070707] p-4 sm:p-5">
+      <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-3.5">
+        <Workflow className="h-3.5 w-3.5" />
+        <span>Architecture &amp; Workflow Diagram</span>
+      </div>
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        {nodes.map((node, i) => (
+          <div
+            key={`${node}-${i}`}
+            className="flex-1 flex flex-col sm:flex-row items-center gap-2.5 min-w-0"
+          >
+            <div className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#101010]/95 px-3 py-2.5 text-center sm:text-left">
+              <span className="block text-[9px] font-mono text-[#D4AF37] uppercase tracking-wider">
+                Stage 0{i + 1}
+              </span>
+              <p className="mt-0.5 text-xs font-semibold text-[#F5F5F5] leading-snug">
+                {node}
+              </p>
+            </div>
+            {i < nodes.length - 1 && (
+              <ArrowRight
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-[#D4AF37] rotate-90 sm:rotate-0"
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function ProjectVisualPreview({ type, title }) {
   return (
@@ -221,7 +288,7 @@ function CaseStudyCard({ project, index, isAdmin, onInspect, onOpenManager }) {
           )}
 
           <span className="absolute top-3.5 left-3.5 z-20 rounded-full border border-[#D4AF37]/40 bg-[#050505]/90 backdrop-blur-md px-3 py-1 text-[11px] font-medium text-[#F5D76E]">
-            {project.category}
+            {normalizeProjectCategory(project.category)}
           </span>
         </button>
 
@@ -392,7 +459,7 @@ export default function ProjectsSection({
   }, [selectedProject]);
 
   const filteredProjects = projects.filter((p) =>
-    categoryFilter === 'All' ? true : p.category === categoryFilter
+    matchesProjectCategory(p, categoryFilter)
   );
 
   const featuredProjects = filteredProjects.filter((p) => p.featured !== false);
@@ -425,21 +492,30 @@ export default function ProjectsSection({
         />
 
         {/* Category Tabs */}
-        <div className="flex flex-wrap gap-2 mb-10">
-          {PROJECT_FILTERS.map((cat) => {
+        <div
+          role="tablist"
+          aria-label="Filter projects by engineering domain"
+          className="flex flex-wrap gap-2 mb-10"
+        >
+          {PROJECT_CATEGORIES.map((cat) => {
             const active = categoryFilter === cat;
+            const catCount = projects.filter((p) =>
+              matchesProjectCategory(p, cat)
+            ).length;
             return (
               <button
                 key={cat}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setCategoryFilter(cat)}
                 className={`rounded-full px-4 py-2 text-xs font-medium transition-all cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] text-[#050505] font-bold'
+                    ? 'bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] text-[#050505] font-bold shadow-[0_0_18px_rgba(212,175,55,0.28)]'
                     : 'editorial-panel text-[#A0A0A0] hover:text-white hover:border-[#D4AF37]/50'
                 }`}
               >
-                {cat}
+                {cat} ({catCount})
               </button>
             );
           })}
@@ -511,7 +587,7 @@ export default function ProjectsSection({
                   >
                     <div className="min-w-0">
                       <span className="text-[10px] font-mono uppercase text-[#D4AF37]">
-                        {project.category}
+                        {normalizeProjectCategory(project.category)}
                       </span>
                       <p className="text-sm font-semibold text-[#F5F5F5] group-hover:text-[#F5D76E] truncate mt-0.5">
                         {project.title}
@@ -544,7 +620,7 @@ export default function ProjectsSection({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 16 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto luxury-glass-strong rounded-3xl"
+              className="w-full max-w-3xl max-h-[90vh] overflow-y-auto luxury-glass-strong rounded-3xl"
             >
               <div className="relative">
                 {selectedProject.imageUrl ? (
@@ -570,16 +646,31 @@ export default function ProjectsSection({
               </div>
 
               <div className="p-7">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/15 px-3 py-1 text-xs font-medium text-[#F5D76E]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
-                  <span>{selectedProject.category}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/15 px-3 py-1 text-xs font-medium text-[#F5D76E]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    <span>{normalizeProjectCategory(selectedProject.category)}</span>
+                  </div>
+                  {selectedProject.relatedCategories?.map((rel) => (
+                    <span
+                      key={rel}
+                      className="rounded-full border border-[#D4AF37]/20 bg-[#101010] px-2.5 py-1 text-[11px] text-[#E6C76A]"
+                    >
+                      {rel}
+                    </span>
+                  ))}
                 </div>
                 <h3 className="mt-3 font-display text-2xl font-bold text-[#F5F5F5]">
                   {selectedProject.title}
                 </h3>
-                <p className="mt-2.5 text-sm sm:text-base text-[#A0A0A0] leading-relaxed">
-                  {selectedProject.description}
-                </p>
+                <div className="mt-3">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-[#D4AF37]">
+                    Project Overview
+                  </p>
+                  <p className="mt-1 text-sm sm:text-base text-[#A0A0A0] leading-relaxed">
+                    {selectedProject.description}
+                  </p>
+                </div>
 
                 {/* Structured Case Study Grid */}
                 <div className="mt-6 grid sm:grid-cols-2 gap-4">
@@ -596,7 +687,7 @@ export default function ProjectsSection({
                   {selectedProject.objective && (
                     <div className="rounded-xl border border-[#D4AF37]/20 bg-[#080808] p-4">
                       <p className="text-[10px] font-mono uppercase tracking-wider text-[#D4AF37]">
-                        Objective
+                        Proposed Solution &amp; Objective
                       </p>
                       <p className="mt-1.5 text-xs sm:text-sm text-[#A0A0A0] leading-relaxed">
                         {selectedProject.objective}
@@ -625,17 +716,47 @@ export default function ProjectsSection({
                   )}
                 </div>
 
+                {/* Architecture & Workflow Diagram */}
+                <ProjectWorkflowDiagram project={selectedProject} />
+
+                {/* Key Implementation Details */}
+                {Array.isArray(selectedProject.implementationDetails) &&
+                  selectedProject.implementationDetails.length > 0 && (
+                    <div className="mt-6 rounded-2xl border border-[#D4AF37]/20 bg-[#080808]/95 p-4 sm:p-5">
+                      <p className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-3">
+                        <GitBranch className="h-3.5 w-3.5" />
+                        <span>Key Implementation Details</span>
+                      </p>
+                      <ul className="space-y-2">
+                        {selectedProject.implementationDetails.map((detail) => (
+                          <li
+                            key={detail}
+                            className="flex items-start gap-2.5 text-xs sm:text-sm text-[#A0A0A0] leading-relaxed"
+                          >
+                            <CheckCircle2 className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                            <span>{detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
                 <InteractiveProjectDemo project={selectedProject} />
 
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {selectedProject.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded-lg border border-[#D4AF37]/25 bg-[#101010] px-3 py-1 text-xs font-medium text-[#E6C76A]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
+                <div className="mt-6">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-[#D4AF37] mb-2">
+                    Technologies Used
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedProject.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-lg border border-[#D4AF37]/25 bg-[#101010] px-3 py-1 text-xs font-medium text-[#E6C76A]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="mt-7 pt-5 border-t border-[#D4AF37]/20 flex flex-wrap items-center justify-between gap-3">
@@ -650,20 +771,28 @@ export default function ProjectsSection({
                         <Github className="h-4 w-4" />
                         <span>View on GitHub</span>
                       </a>
+                    ) : isAdmin ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedProject(null);
+                          onOpenManager('projects');
+                        }}
+                        className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#101010] px-4 py-2 text-xs font-semibold text-[#E6C76A] hover:border-[#F5D76E] cursor-pointer"
+                      >
+                        <Github className="h-4 w-4" />
+                        <span>Attach Repository URL</span>
+                      </button>
                     ) : (
-                      isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedProject(null);
-                            onOpenManager('projects');
-                          }}
-                          className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#101010] px-4 py-2 text-xs font-semibold text-[#E6C76A] hover:border-[#F5D76E] cursor-pointer"
-                        >
-                          <Github className="h-4 w-4" />
-                          <span>Attach Repository URL</span>
-                        </button>
-                      )
+                      <a
+                        href="https://github.com/aktharahmadhu-wq"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#101010] px-4 py-2 text-xs font-medium text-[#A0A0A0] hover:border-[#D4AF37]/60 hover:text-[#F5D76E] transition-colors"
+                      >
+                        <Github className="h-4 w-4 text-[#D4AF37]" />
+                        <span>Browse GitHub Profile</span>
+                      </a>
                     )}
                     {selectedProject.demoUrl && (
                       <a

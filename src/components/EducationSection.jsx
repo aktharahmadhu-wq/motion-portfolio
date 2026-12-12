@@ -78,7 +78,7 @@ export default function EducationSection() {
                 {EDUCATION_DATA.cgpa}
               </p>
               <p className="mt-1.5 text-xs text-[#E6C76A]">
-                Verified Academic Standing
+                Academic Record • SRMIST
               </p>
             </div>
 

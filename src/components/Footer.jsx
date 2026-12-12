@@ -18,6 +18,7 @@ const FOOTER_LINKS = [
   { id: 'experience', label: 'Journey' },
   { id: 'skills', label: 'Skills' },
   { id: 'projects', label: 'Projects' },
+  { id: 'github', label: 'GitHub' },
   { id: 'certifications', label: 'Certifications' },
   { id: 'leadership', label: 'IEEE EDS' },
   { id: 'contact', label: 'Contact' },
@@ -33,7 +34,7 @@ function isValidHttpUrl(val) {
   }
 }
 
-export default function Footer({ profile }) {
+export default function Footer({ profile, onOpenResume }) {
   const scrollTo = (id) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -70,14 +71,14 @@ export default function Footer({ profile }) {
               <span>Email Me</span>
               <ArrowUpRight className="h-4 w-4" />
             </a>
-            <a
-              href={RESUME_FILE.url}
-              download={RESUME_FILE.filename}
-              className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#101010] px-5 py-2.5 text-xs font-semibold text-[#F5D76E] hover:border-[#F5D76E] transition-colors"
+            <button
+              type="button"
+              onClick={onOpenResume}
+              className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#101010] px-5 py-2.5 text-xs font-semibold text-[#F5D76E] hover:border-[#F5D76E] transition-colors cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Resume PDF</span>
-            </a>
+            </button>
           </div>
         </motion.div>
 

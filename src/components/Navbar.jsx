@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { id: 'experience', label: 'Journey' },
   { id: 'skills', label: 'Skills' },
   { id: 'projects', label: 'Projects' },
+  { id: 'github', label: 'GitHub' },
   { id: 'certifications', label: 'Certificates' },
   { id: 'leadership', label: 'IEEE EDS' },
   { id: 'contact', label: 'Contact' },
@@ -20,6 +21,7 @@ export default function Navbar({
   introRevealed = true,
   onOpenManager,
   onOpenPalette,
+  onOpenResume,
   onRequestAdminUnlock,
   onLockAdmin,
 }) {
@@ -177,15 +179,15 @@ export default function Navbar({
             </>
           )}
 
-          <a
-            href={RESUME_FILE.url}
-            download={RESUME_FILE.filename}
-            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#050505] shadow-[0_0_20px_rgba(212,175,55,0.32)] hover:shadow-[0_0_28px_rgba(245,215,110,0.55)] hover:-translate-y-0.5 transition-all"
+          <button
+            type="button"
+            onClick={onOpenResume}
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#050505] shadow-[0_0_20px_rgba(212,175,55,0.32)] hover:shadow-[0_0_28px_rgba(245,215,110,0.55)] hover:-translate-y-0.5 transition-all cursor-pointer"
           >
             <Download className="h-3.5 w-3.5 shrink-0" />
             <span className="min-[400px]:hidden">Resume</span>
             <span className="hidden min-[400px]:inline">Download Resume</span>
-          </a>
+          </button>
 
           <button
             type="button"
@@ -255,14 +257,17 @@ export default function Navbar({
                   {profile.name}
                 </span>
               )}
-              <a
-                href={RESUME_FILE.url}
-                download={RESUME_FILE.filename}
-                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F5D76E] px-4 py-2 text-xs font-bold text-[#050505]"
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenResume?.();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F5D76E] px-4 py-2 text-xs font-bold text-[#050505] cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Resume PDF</span>
-              </a>
+              </button>
             </div>
           </motion.div>
         )}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import ScrollCanvas from './components/ScrollCanvas';
 import CosmicBackdrop from './components/CosmicBackdrop';
@@ -7,11 +7,6 @@ import CinematicIntro from './components/CinematicIntro';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import AboutSection from './components/AboutSection';
-import EngineeringUniverse from './components/EngineeringUniverse';
-import EducationSection from './components/EducationSection';
-import ExperienceSection from './components/ExperienceSection';
-import SkillsSection from './components/SkillsSection';
-import ProjectsSection from './components/ProjectsSection';
 import {
   DEFAULT_CERTIFICATES,
   DEFAULT_EXPERIENCE,
@@ -19,6 +14,16 @@ import {
   DEFAULT_PROJECTS,
 } from './data/portfolioData';
 
+const EngineeringUniverse = lazy(() =>
+  import('./components/EngineeringUniverse')
+);
+const EducationSection = lazy(() => import('./components/EducationSection'));
+const ExperienceSection = lazy(() => import('./components/ExperienceSection'));
+const SkillsSection = lazy(() => import('./components/SkillsSection'));
+const ProjectsSection = lazy(() => import('./components/ProjectsSection'));
+const GitHubActivitySection = lazy(() =>
+  import('./components/GitHubActivitySection')
+);
 const CertificationsOrbit = lazy(() =>
   import('./components/CertificationsOrbit')
 );
@@ -28,6 +33,7 @@ const AchievementsSection = lazy(() =>
 );
 const ContactSection = lazy(() => import('./components/ContactSection'));
 const Footer = lazy(() => import('./components/Footer'));
+const ResumeModal = lazy(() => import('./components/ResumeModal'));
 const PortfolioManagerModal = lazy(() =>
   import('./components/PortfolioManagerModal')
 );
@@ -36,9 +42,45 @@ const AdminAuthModal = lazy(() => import('./components/AdminAuthModal'));
 const STORAGE_KEYS = {
   profile: 'akthar_portfolio_profile_v3_2026',
   certificates: 'akthar_portfolio_certs_v5_2026',
-  projects: 'akthar_portfolio_projects_v3_2026',
-  experience: 'akthar_portfolio_experience_v3_2026',
+  projects: 'akthar_portfolio_projects_v4_2026',
+  experience: 'akthar_portfolio_experience_v4_2026',
 };
+
+/**
+ * Keeps the fixed monochrome scroll-portrait bright inside the Hero, while
+ * softly dimming behind content-heavy sections below for comfortable contrast.
+ */
+function BackdropVeil() {
+  const veilRef = useRef(null);
+
+  useEffect(() => {
+    const updateVeil = () => {
+      if (!veilRef.current) return;
+      const vh = Math.max(window.innerHeight || 800, 500);
+      const y = window.scrollY || 0;
+      const t = Math.max(0, Math.min(1, (y - vh * 0.35) / (vh * 0.75)));
+      veilRef.current.style.opacity = String((t * 0.78).toFixed(3));
+    };
+
+    window.addEventListener('scroll', updateVeil, { passive: true });
+    window.addEventListener('resize', updateVeil, { passive: true });
+    updateVeil();
+
+    return () => {
+      window.removeEventListener('scroll', updateVeil);
+      window.removeEventListener('resize', updateVeil);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={veilRef}
+      aria-hidden="true"
+      className="fixed inset-0 pointer-events-none z-0 bg-[#050505]"
+      style={{ opacity: 0, transition: 'opacity 140ms linear' }}
+    />
+  );
+}
 
 const ADMIN_SESSION_KEY = 'akthar_admin_session_v1';
 const INTRO_SESSION_KEY = 'akthar_cinematic_intro_played_v1';
@@ -70,6 +112,30 @@ function loadStored(key, fallback) {
   }
 }
 
+function loadProjectsWithMigration() {
+  const current = loadStored(STORAGE_KEYS.projects, null);
+  if (Array.isArray(current) && current.length > 0) return current;
+
+  // Preserve custom URLs/uploads/projects if an older v3 key exists
+  const legacy = loadStored('akthar_portfolio_projects_v3_2026', null);
+  if (!Array.isArray(legacy) || legacy.length === 0) return DEFAULT_PROJECTS;
+
+  const byId = new Map(legacy.map((p) => [p.id, p]));
+  const merged = DEFAULT_PROJECTS.map((def) => {
+    const prev = byId.get(def.id);
+    if (!prev) return def;
+    return {
+      ...def,
+      githubUrl: prev.githubUrl || def.githubUrl,
+      demoUrl: prev.demoUrl || def.demoUrl,
+      imageUrl: prev.imageUrl || def.imageUrl,
+    };
+  });
+  const defaultIds = new Set(DEFAULT_PROJECTS.map((d) => d.id));
+  const customProjects = legacy.filter((p) => !defaultIds.has(p.id));
+  return [...merged, ...customProjects];
+}
+
 export default function App() {
   const [profile, setProfile] = useState(() =>
     loadStored(STORAGE_KEYS.profile, DEFAULT_PROFILE)
@@ -77,12 +143,11 @@ export default function App() {
   const [certificates, setCertificates] = useState(() =>
     loadStored(STORAGE_KEYS.certificates, DEFAULT_CERTIFICATES)
   );
-  const [projects, setProjects] = useState(() =>
-    loadStored(STORAGE_KEYS.projects, DEFAULT_PROJECTS)
-  );
+  const [projects, setProjects] = useState(loadProjectsWithMigration);
   const [experience, setExperience] = useState(() =>
     loadStored(STORAGE_KEYS.experience, DEFAULT_EXPERIENCE)
   );
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
 
   const [introState, setIntroState] = useState(() => {
     const play = shouldPlayIntro();
@@ -260,6 +325,9 @@ export default function App() {
         {/* Preserved Original Scroll Animation Canvas (Exact Monochrome Colours, Speed & Timing) */}
         <ScrollCanvas />
 
+        {/* Subtle Obsidian Scrim below Hero for high-contrast section readability */}
+        <BackdropVeil />
+
         {/* Lightweight Native 2D Golden Particle Field */}
         <CosmicBackdrop />
 
@@ -271,40 +339,56 @@ export default function App() {
           onOpenManager={openManager}
         />
 
-        {/* Sticky Black & Gold Navigation + Prominent Download Resume */}
+        {/* Sticky Black & Gold Navigation + Resume Experience */}
         <Navbar
           profile={profile}
           isAdmin={isAdmin}
           introRevealed={introState.revealed}
           onOpenManager={openManager}
           onOpenPalette={() => setPaletteOpen(true)}
+          onOpenResume={() => setResumeModalOpen(true)}
           onRequestAdminUnlock={handleRequestAdminUnlock}
           onLockAdmin={handleLockAdmin}
         />
 
         {/* Main Portfolio Sections */}
         <main className="relative z-10">
-          <HeroSection profile={profile} introRevealed={introState.revealed} />
-          <AboutSection profile={profile} />
-          <EngineeringUniverse
-            onSelectProjectByTitle={handleSelectProjectByTitle}
+          <HeroSection
+            profile={profile}
+            introRevealed={introState.revealed}
+            onOpenResume={() => setResumeModalOpen(true)}
           />
-          <EducationSection />
-          <ExperienceSection
-            items={experience}
-            isAdmin={isAdmin}
-            onOpenManager={openManager}
-          />
-          <SkillsSection />
-          <ProjectsSection
-            projects={projects}
-            isAdmin={isAdmin}
-            onOpenManager={openManager}
-            externalProjectToInspect={inspectedExternalProject}
-            onClearExternalInspect={() => setInspectedExternalProject(null)}
+          <AboutSection
+            profile={profile}
+            certCount={
+              certificates.filter(
+                (c) => typeof c.imageUrl === 'string' && c.imageUrl.trim().length > 0
+              ).length
+            }
+            onOpenResume={() => setResumeModalOpen(true)}
           />
 
           <Suspense fallback={null}>
+            <EngineeringUniverse
+              onSelectProjectByTitle={handleSelectProjectByTitle}
+            />
+            <EducationSection />
+            <ExperienceSection
+              items={experience}
+              isAdmin={isAdmin}
+              onOpenManager={openManager}
+            />
+            <SkillsSection
+              onSelectProjectByTitle={handleSelectProjectByTitle}
+            />
+            <ProjectsSection
+              projects={projects}
+              isAdmin={isAdmin}
+              onOpenManager={openManager}
+              externalProjectToInspect={inspectedExternalProject}
+              onClearExternalInspect={() => setInspectedExternalProject(null)}
+            />
+            <GitHubActivitySection profile={profile} />
             <CertificationsOrbit
               certificates={certificates}
               isAdmin={isAdmin}
@@ -317,7 +401,18 @@ export default function App() {
         </main>
 
         <Suspense fallback={null}>
-          <Footer profile={profile} />
+          <Footer
+            profile={profile}
+            onOpenResume={() => setResumeModalOpen(true)}
+          />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <ResumeModal
+            isOpen={resumeModalOpen}
+            onClose={() => setResumeModalOpen(false)}
+            profile={profile}
+          />
         </Suspense>
 
         {isAdmin && (

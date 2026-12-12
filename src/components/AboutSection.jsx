@@ -3,7 +3,11 @@ import { ArrowRight, Award, CheckCircle2, Cpu, Download } from 'lucide-react';
 import SectionHeader from './SectionHeader';
 import { IDENTITY_BADGES, RESUME_FILE } from '../data/portfolioData';
 
-export default function AboutSection({ profile }) {
+export default function AboutSection({
+  profile,
+  certCount = 24,
+  onOpenResume,
+}) {
   const scrollTo = (id) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -165,18 +169,18 @@ export default function AboutSection({ profile }) {
                 onClick={() => scrollTo('certifications')}
                 className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#C59B27] via-[#F5D76E] to-[#D4AF37] px-6 py-2.5 text-sm font-bold text-[#050505] shadow-[0_0_24px_rgba(212,175,55,0.35)] hover:shadow-[0_0_32px_rgba(245,215,110,0.6)] transition-all cursor-pointer"
               >
-                <span>View 24 Certifications</span>
+                <span>View {certCount} Certifications</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
 
-              <a
-                href={RESUME_FILE.url}
-                download={RESUME_FILE.filename}
-                className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#101010]/85 px-5 py-2.5 text-sm font-medium text-[#F5D76E] hover:border-[#F5D76E] hover:bg-[#D4AF37]/15 transition-all"
+              <button
+                type="button"
+                onClick={onOpenResume}
+                className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#101010]/85 px-5 py-2.5 text-sm font-medium text-[#F5D76E] hover:border-[#F5D76E] hover:bg-[#D4AF37]/15 transition-all cursor-pointer"
               >
                 <Download className="h-4 w-4" />
-                <span>Download Resume</span>
-              </a>
+                <span>Preview &amp; Download Resume</span>
+              </button>
             </div>
           </motion.div>
         </div>
