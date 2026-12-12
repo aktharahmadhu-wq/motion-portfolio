@@ -17,6 +17,7 @@ const NAV_ITEMS = [
 export default function Navbar({
   profile,
   isAdmin,
+  introRevealed = true,
   onOpenManager,
   onOpenPalette,
   onRequestAdminUnlock,
@@ -78,8 +79,12 @@ export default function Navbar({
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-700 ease-out ${
         scrolled ? 'py-2.5' : 'py-4'
+      } ${
+        introRevealed
+          ? 'opacity-100 pointer-events-auto'
+          : 'opacity-0 pointer-events-none'
       }`}
     >
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 flex items-center justify-between gap-3">
@@ -89,7 +94,10 @@ export default function Navbar({
           onClick={handleBrandClick}
           className="group flex items-center gap-2.5 rounded-full px-3 py-1.5 luxury-glass transition-all hover:border-[#D4AF37]/55 shrink-0 cursor-pointer"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#F5D76E] via-[#D4AF37] to-[#8C6D1F] text-[11px] font-bold tracking-wider text-[#050505]">
+          <span
+            data-nav-brand-badge="true"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#F5D76E] via-[#D4AF37] to-[#8C6D1F] text-[11px] font-bold tracking-wider text-[#050505]"
+          >
             {profile.shortMark}
           </span>
           <div className="hidden sm:block text-left leading-tight pr-1">

@@ -85,7 +85,7 @@ function MagneticButton({ children, className, onClick, href, download }) {
   );
 }
 
-export default function HeroSection({ profile }) {
+export default function HeroSection({ profile, introRevealed = true }) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const scrollTo = (id) => {
@@ -118,8 +118,8 @@ export default function HeroSection({ profile }) {
           {/* Left Editorial Composition */}
           <motion.div
             initial={{ opacity: 0, y: 26 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            animate={introRevealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 26 }}
+            transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7 relative rounded-3xl bg-[#050505]/78 backdrop-blur-md border border-[#D4AF37]/20 p-7 sm:p-10"
           >
             {/* Unified Top Editorial Eyebrow */}
@@ -219,8 +219,16 @@ export default function HeroSection({ profile }) {
           {/* Right: 3D Mouse-Reactive Silicon/Engineering Visual + Portrait */}
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            animate={
+              introRevealed
+                ? { opacity: 1, scale: 1 }
+                : { opacity: 0, scale: 0.94 }
+            }
+            transition={{
+              duration: 0.9,
+              delay: introRevealed ? 0.14 : 0,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             className="lg:col-span-5 flex items-center justify-center"
           >
             <div

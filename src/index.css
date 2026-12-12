@@ -105,6 +105,46 @@
   animation: orbit-spin-reverse 44s linear infinite;
 }
 
+/* Cinematic Intro lightweight particle & specular sheen animations */
+@keyframes intro-dust-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: var(--p-opacity, 0.45);
+  }
+  50% {
+    transform: translate3d(var(--p-dx, 8px), var(--p-dy, -22px), 0) scale(1.25);
+    opacity: calc(var(--p-opacity, 0.45) * 0.45);
+  }
+}
+
+@keyframes intro-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  55% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-intro-dust {
+  animation: intro-dust-float var(--p-dur, 7s) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-intro-sheen {
+  animation: intro-sheen-sweep 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
 /* Selective Matte & Editorial Glass Surfaces */
 .luxury-glass {
   background: rgba(10, 10, 10, 0.78);
@@ -144,7 +184,9 @@
   }
   .animate-gradient-text,
   .animate-orbit-slow,
-  .animate-orbit-reverse {
+  .animate-orbit-reverse,
+  .animate-intro-dust,
+  .animate-intro-sheen {
     animation: none !important;
   }
 }

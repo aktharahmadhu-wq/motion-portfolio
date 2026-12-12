@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import ScrollCanvas from './components/ScrollCanvas';
 import CosmicBackdrop from './components/CosmicBackdrop';
 import ScrollProgressRail from './components/ScrollProgressRail';
+import CinematicIntro from './components/CinematicIntro';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import AboutSection from './components/AboutSection';
@@ -40,6 +41,23 @@ const STORAGE_KEYS = {
 };
 
 const ADMIN_SESSION_KEY = 'akthar_admin_session_v1';
+const INTRO_SESSION_KEY = 'akthar_cinematic_intro_played_v1';
+
+function shouldPlayIntro() {
+  try {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return false;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('admin') || window.location.hash === '#admin') {
+      return false;
+    }
+    return sessionStorage.getItem(INTRO_SESSION_KEY) !== 'true';
+  } catch {
+    return false;
+  }
+}
 
 function loadStored(key, fallback) {
   try {
@@ -65,6 +83,31 @@ export default function App() {
   const [experience, setExperience] = useState(() =>
     loadStored(STORAGE_KEYS.experience, DEFAULT_EXPERIENCE)
   );
+
+  const [introState, setIntroState] = useState(() => {
+    const play = shouldPlayIntro();
+    return { show: play, revealed: !play };
+  });
+
+  const handleIntroReveal = useCallback(() => {
+    setIntroState((prev) =>
+      prev.revealed ? prev : { ...prev, revealed: true }
+    );
+    try {
+      sessionStorage.setItem(INTRO_SESSION_KEY, 'true');
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroState({ show: false, revealed: true });
+    try {
+      sessionStorage.setItem(INTRO_SESSION_KEY, 'true');
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  }, []);
 
   const [isAdmin, setIsAdmin] = useState(() => {
     try {
@@ -207,6 +250,13 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen text-[#F5F5F5] overflow-x-clip">
+        {introState.show && (
+          <CinematicIntro
+            onRevealHomepage={handleIntroReveal}
+            onComplete={handleIntroComplete}
+          />
+        )}
+
         {/* Preserved Original Scroll Animation Canvas (Exact Monochrome Colours, Speed & Timing) */}
         <ScrollCanvas />
 
@@ -225,6 +275,7 @@ export default function App() {
         <Navbar
           profile={profile}
           isAdmin={isAdmin}
+          introRevealed={introState.revealed}
           onOpenManager={openManager}
           onOpenPalette={() => setPaletteOpen(true)}
           onRequestAdminUnlock={handleRequestAdminUnlock}
@@ -233,7 +284,7 @@ export default function App() {
 
         {/* Main Portfolio Sections */}
         <main className="relative z-10">
-          <HeroSection profile={profile} />
+          <HeroSection profile={profile} introRevealed={introState.revealed} />
           <AboutSection profile={profile} />
           <EngineeringUniverse
             onSelectProjectByTitle={handleSelectProjectByTitle}
